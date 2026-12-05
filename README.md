@@ -1,6 +1,6 @@
-# BlondiNews (V0.0.11)
+# BlondiNews — Version 1.0.0
 
-Application PWA mobile-first affichant le Mot doux du jour pour elle, vos Notes synchronisées, votre Google Agenda du jour, la Météo (J et J+1), le calendrier du PSG et vos notifications matinales configurables.
+Cockpit PWA personnel néon conçu pour Angélique & Bastien : statut en direct (« Où est Blondi ? »), mot doux quotidien adaptatif & contextuel, notes synchronisées sur Gist privé, Google Agenda du jour, météo d'Orléans, calendrier des 3 prochains matchs du PSG avec vrai écusson en fond, dock « Mes applis » et notifications matinales multi-lignes.
 
-## Nouveautés V0.0.11
-- **Âge et repères dynamiques** : remplacement de l'âge figé à 29 ans par un calcul dynamique (`{angelique_age}`) basé sur la date de naissance (30 janvier 1997) afin que les phrases restent justes chaque année.
+## Conseil de mise à jour sur GitHub
+Lors du téléversement, évitez d'écraser `data/psg.json` si vous l'avez déjà synchronisé (sinon, relancez simplement *Mise à jour calendrier PSG* dans l'onglet **Actions**).
