@@ -1,4 +1,4 @@
-const SW_VERSION = 'blondinews-v0.07';
+const SW_VERSION = 'blondinews-v0.09';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -15,7 +15,6 @@ self.addEventListener('activate', (event) => {
 // Stratégie Network-First pour charger immédiatement les nouvelles versions
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-  // Ne pas intercepter les requêtes OAuth / API Google
   if (event.request.url.includes('googleapis.com') || event.request.url.includes('accounts.google.com')) {
     return;
   }
@@ -32,7 +31,8 @@ self.addEventListener('push', (event) => {
   };
   if (event.data) {
     try {
-      payload = { ...payload, ...event.data.json() };
+      const parsed = event.data.json();
+      payload = { ...payload, ...parsed };
     } catch {
       payload.body = event.data.text();
     }

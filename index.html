@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0b1120">
   <title>BlondiNews</title>
-  <link rel="manifest" href="manifest.json?v=0.07">
-  <link rel="stylesheet" href="style.css?v=0.07">
+  <link rel="manifest" href="manifest.json?v=0.09">
+  <link rel="stylesheet" href="style.css?v=0.09">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -14,7 +14,7 @@
     <div class="brand-block">
       <div class="title-row">
         <h1 id="app-title">BlondiNews</h1>
-        <span class="version-badge" id="app-version">V0.07</span>
+        <span class="version-badge" id="app-version">V0.09</span>
       </div>
       <div class="subtitle-row">
         <p id="current-date"></p>
@@ -29,6 +29,23 @@
       </button>
     </div>
   </header>
+
+  <!-- Bandeau Cockpit HUD repliable (univers visuel BlondiNews) -->
+  <section class="card cockpit-card" id="cockpit-card">
+    <div class="cockpit-header">
+      <div class="cockpit-title-wrap">
+        <span class="cockpit-tag">HUD COMMAND</span>
+        <span id="cockpit-status" class="muted small-text">Vue tactique du jour</span>
+      </div>
+      <button id="toggle-cockpit-btn" class="btn-mini" type="button">Masquer</button>
+    </div>
+    <div id="cockpit-body" class="cockpit-body">
+      <img src="icons/cockpit-hud.png" alt="Cockpit holographique BlondiNews" class="cockpit-img">
+      <div class="cockpit-overlay-caption">
+        <span>Notes • Agenda • PSG • Météo</span>
+      </div>
+    </div>
+  </section>
 
   <!-- Panneau Mode Gestion en 3 onglets (masqué par défaut en mode Consultation) -->
   <section id="admin-panel" class="card admin-card hidden" hidden>
@@ -106,7 +123,7 @@
         <div class="toggle-row">
           <div>
             <div class="toggle-title">Brief matinal automatique</div>
-            <div class="toggle-sub">Météo, Agenda, PSG & notes actives</div>
+            <div class="toggle-sub">Notes → Agenda → PSG (J/J+1) → Météo</div>
           </div>
           <label class="switch" aria-label="Activer les notifications matinales">
             <input type="checkbox" id="edit-notif-enabled">
@@ -122,6 +139,12 @@
         <div class="btn-row">
           <button id="test-notif-btn" class="btn-secondary" type="button">🔔 Tester</button>
           <button id="save-notif-btn" class="btn-primary" type="button">Enregistrer</button>
+        </div>
+
+        <!-- Aperçu live de la notification multi-lignes -->
+        <div class="config-snippet-box">
+          <div class="snippet-label">Aperçu du brief matinal :</div>
+          <pre id="notif-preview-box">Chargement...</pre>
         </div>
 
         <details class="advanced-box">
@@ -209,7 +232,10 @@
     <section class="card" id="calendar-card">
       <div class="card-header-row">
         <h2>Agenda du jour</h2>
-        <button id="gcal-refresh-btn" class="btn-mini hidden" hidden type="button" title="Actualiser Google Agenda">🔄 Actualiser</button>
+        <div class="card-actions-inline">
+          <a id="gcal-open-app-link" class="btn-mini link-btn" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer" title="Ouvrir Google Agenda">↗ Agenda</a>
+          <button id="gcal-refresh-btn" class="btn-mini hidden" hidden type="button" title="Actualiser Google Agenda">🔄</button>
+        </div>
       </div>
       <div id="calendar-content" class="muted">Configurez votre ID Client Google dans Mode Gestion → ⚙️ App.</div>
     </section>
@@ -219,14 +245,17 @@
       <div id="weather-content" class="loading">Chargement...</div>
     </section>
 
-    <section class="card" id="psg-card">
-      <h2>Calendrier PSG</h2>
+    <section class="card psg-card" id="psg-card">
+      <div class="card-header-row">
+        <h2>Calendrier PSG</h2>
+        <span id="psg-48h-badge" class="psg-48h-badge hidden" hidden>⚡ &lt; 48h</span>
+      </div>
       <div id="psg-content" class="loading">Chargement...</div>
     </section>
   </main>
 
   <footer class="app-footer">
-    <span>BlondiNews • V0.07</span>
+    <span>BlondiNews • V0.09</span>
   </footer>
 
   <!-- Bottom-sheet Mot de passe (Mode Gestion) -->
@@ -264,6 +293,6 @@
     <button id="toast-action" class="toast-action hidden" hidden type="button">Annuler</button>
   </div>
 
-  <script src="app.js?v=0.07"></script>
+  <script src="app.js?v=0.09"></script>
 </body>
 </html>

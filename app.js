@@ -1,10 +1,11 @@
-// BlondiNews - V0.07
-const APP_VERSION = 'V0.07';
+// BlondiNews - V0.09
+const APP_VERSION = 'V0.09';
 const NOTE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 jours
 const GIST_FILENAME = 'notes.json';
 const GCAL_SCOPE = 'https://www.googleapis.com/auth/calendar.readonly';
 const GCAL_TOKEN_KEY = 'blondinews_gcal_token';
 const GCAL_CACHE_KEY = 'blondinews_gcal_cache';
+const COCKPIT_COLLAPSED_KEY = 'blondinews_cockpit_collapsed';
 
 // Utilitaires d'affichage
 function showEl(el) {
@@ -52,10 +53,30 @@ document.getElementById('toast-action').addEventListener('click', () => {
   toastActionHandler = null;
 });
 
+// 0. Bandeau Cockpit repliable
+function applyCockpitState() {
+  const bodyEl = document.getElementById('cockpit-body');
+  const btnEl = document.getElementById('toggle-cockpit-btn');
+  const collapsed = localStorage.getItem(COCKPIT_COLLAPSED_KEY) === '1';
+  if (collapsed) {
+    hideEl(bodyEl);
+    if (btnEl) btnEl.textContent = 'Afficher';
+  } else {
+    showEl(bodyEl);
+    if (btnEl) btnEl.textContent = 'Masquer';
+  }
+}
+
+document.getElementById('toggle-cockpit-btn').addEventListener('click', () => {
+  const isNowCollapsed = localStorage.getItem(COCKPIT_COLLAPSED_KEY) === '1' ? '0' : '1';
+  localStorage.setItem(COCKPIT_COLLAPSED_KEY, isNowCollapsed);
+  applyCockpitState();
+});
+
 // 1. Enregistrement du Service Worker
 let swRegistration = null;
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=0.07').then((reg) => {
+  navigator.serviceWorker.register('./sw.js?v=0.09').then((reg) => {
     swRegistration = reg;
     updatePushUI();
   });
@@ -153,6 +174,7 @@ function applyConfig() {
 
   updateNotificationPermissionBadge();
   updateGistStatusUI();
+  updateNotifPreviewBox();
 }
 
 // 3. Bouton d'installation PWA
@@ -219,6 +241,7 @@ function switchAdminTab(tabName) {
       else hideEl(panel);
     }
   });
+  if (tabName === 'notifs') updateNotifPreviewBox();
 }
 
 ['notes', 'notifs', 'app'].forEach((name) => {
@@ -330,6 +353,7 @@ function loadLocalNotes() {
 
 function saveLocalNotes() {
   localStorage.setItem('blondinews_notes', JSON.stringify(notes));
+  updateNotifPreviewBox();
 }
 
 function updateGistStatusUI(customLabel = null) {
@@ -619,7 +643,6 @@ document.getElementById('disconnect-gist-btn').addEventListener('click', () => {
 
 // 6. Google Agenda (OAuth 2.0 GIS + Google Calendar API v3, 100% privé côté client)
 let gcalTokenClient = null;
-let latestCalendarSummary = '';
 let latestCalendarLines = [];
 
 function getTodayDateKey() {
@@ -645,7 +668,7 @@ function saveGcalToken(accessToken, expiresInSec) {
 function clearGcalSession() {
   localStorage.removeItem(GCAL_TOKEN_KEY);
   localStorage.removeItem(GCAL_CACHE_KEY);
-  latestCalendarSummary = '';
+  latestCalendarLines = [];
 }
 
 function getCachedTodayEvents() {
@@ -711,12 +734,14 @@ function formatEventTimeRange(ev) {
 
 function buildCalendarNotificationLines(events) {
   if (!events || events.length === 0) {
-    return ['📅 Agenda : Aucun RDV aujourd’hui'];
+    return ["📅 Aujourd'hui : Aucun RDV"];
   }
   return events.slice(0, 4).map((ev) => {
     const info = formatEventTimeRange(ev);
     const title = ev.summary || '(Sans titre)';
-    return info.isAllDay ? `📅 Journée • ${title}` : `📅 ${info.shortTime} • ${title}`;
+    return info.isAllDay
+      ? `📅 Aujourd'hui : Journée • ${title}`
+      : `📅 Aujourd'hui : ${info.shortTime} • ${title}`;
   });
 }
 
@@ -724,19 +749,14 @@ function renderCalendarEvents(events, fromCache = false, cachedAt = null) {
   const container = document.getElementById('calendar-content');
   container.innerHTML = '';
   latestCalendarLines = buildCalendarNotificationLines(events);
+  updateNotifPreviewBox();
 
   if (!events || events.length === 0) {
-    latestCalendarSummary = '📅 Agenda libre';
     const empty = document.createElement('p');
     empty.className = 'muted';
     empty.textContent = "Aucun rendez-vous prévu aujourd'hui ✨";
     container.appendChild(empty);
   } else {
-    const first = events[0];
-    const firstInfo = formatEventTimeRange(first);
-    const extra = events.length > 1 ? ` (+${events.length - 1})` : '';
-    latestCalendarSummary = `📅 ${firstInfo.isAllDay ? 'Journée' : firstInfo.label.split(' ')[0]} ${first.summary || 'RDV'}${extra}`;
-
     const list = document.createElement('div');
     list.className = 'cal-events-list';
 
@@ -924,10 +944,130 @@ document.getElementById('gcal-refresh-btn').addEventListener('click', () => {
   }
 });
 
-// 7. Notifications matinales (07:00 par défaut, modifiables en Mode Gestion)
-let latestWeatherSummary = '';
-let latestPsgSummary = '';
+// 7. Notifications matinales multi-lignes :
+// Ordre strict : 1) Notes (si existantes) -> 2) Agenda -> 3) PSG (uniquement si < 48h / J ou J+1 avec horaire précis) -> 4) Météo
+let latestWeatherLine = '';
+let latestPsgLine = '';
 let currentSubscriptionJson = '';
+
+function isMatchWithin48Hours(utcDateStr, nowMs = Date.now()) {
+  const matchTime = new Date(utcDateStr).getTime();
+  if (Number.isNaN(matchTime)) return false;
+  const diffMs = matchTime - nowMs;
+  const max48hMs = 48 * 60 * 60 * 1000;
+  return diffMs > 0 && diffMs <= max48hMs;
+}
+
+function getCompetitionShortLabel(comp) {
+  const code = (comp && comp.code ? String(comp.code) : '').toUpperCase();
+  const name = (comp && comp.name ? String(comp.name) : '').toLowerCase();
+
+  if (code === 'CL' || code === 'UCL' || name.includes('champions league') || name.includes('ligue des champions')) {
+    return { label: 'LDC', isChampionsLeague: true };
+  }
+  if (code === 'FL1' || code === 'L1' || name.includes('ligue 1')) {
+    return { label: 'L1', isChampionsLeague: false };
+  }
+  if (code === 'DFB' || code === 'CDF' || code === 'CUP' || name.includes('coupe de france')) {
+    return { label: 'CDF', isChampionsLeague: false };
+  }
+  if (code === 'EL' || name.includes('europa league')) {
+    return { label: 'LE', isChampionsLeague: false };
+  }
+  return { label: code || (comp && comp.name) || 'MATCH', isChampionsLeague: false };
+}
+
+function escapeHtmlAttr(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function renderTeamLogoHtml(team) {
+  const label = (team && (team.shortName || team.name)) || 'EQ';
+  const crestUrl = team && team.crest ? String(team.crest) : '';
+  const initials = escapeHtmlAttr(label.replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase() || 'EQ');
+  if (crestUrl && /^https?:\/\//i.test(crestUrl)) {
+    const safeUrl = escapeHtmlAttr(crestUrl);
+    return `<img class="team-logo" src="${safeUrl}" alt="${escapeHtmlAttr(label)}" loading="lazy" onerror="this.outerHTML='<span class=\'team-logo-fallback\'>${initials}</span>'">`;
+  }
+  return `<span class="team-logo-fallback">${initials}</span>`;
+}
+
+function formatPsgMatchNotificationLine(match, nowMs = Date.now()) {
+  if (!match || !match.utcDate || !isMatchWithin48Hours(match.utcDate, nowMs)) {
+    return '';
+  }
+  const matchDate = new Date(match.utcDate);
+  const now = new Date(nowMs);
+
+  const sameCalendarDay =
+    matchDate.getFullYear() === now.getFullYear() &&
+    matchDate.getMonth() === now.getMonth() &&
+    matchDate.getDate() === now.getDate();
+
+  const tomorrow = new Date(now);
+  tomorrow.setDate(now.getDate() + 1);
+  const isTomorrow =
+    matchDate.getFullYear() === tomorrow.getFullYear() &&
+    matchDate.getMonth() === tomorrow.getMonth() &&
+    matchDate.getDate() === tomorrow.getDate();
+
+  const dayLabel = sameCalendarDay ? "Aujourd'hui" : (isTomorrow ? 'Demain' : matchDate.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }));
+  const heureStr = matchDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const home = (match.homeTeam && (match.homeTeam.shortName || match.homeTeam.name)) || 'PSG';
+  const away = (match.awayTeam && (match.awayTeam.shortName || match.awayTeam.name)) || 'Adversaire';
+  const compInfo = getCompetitionShortLabel(match.competition);
+  const compPart = compInfo.isChampionsLeague ? `⭐ **${compInfo.label}**` : compInfo.label;
+
+  return `⚽ PSG • ${compPart} (${dayLabel} à ${heureStr}) : ${home} vs ${away}`;
+}
+
+function buildMorningBriefLines(nowMs = Date.now()) {
+  const lines = [];
+
+  // 1. Notes (si existantes)
+  const sortedNotes = sortNotes(notes);
+  if (sortedNotes.length > 0) {
+    sortedNotes.slice(0, 3).forEach((n) => {
+      const clean = n.text.replace(/\s+/g, ' ').trim();
+      const shortText = clean.length > 65 ? clean.slice(0, 62) + '...' : clean;
+      lines.push(`📝 ${shortText}`);
+    });
+    if (sortedNotes.length > 3) {
+      lines.push(`📝 +${sortedNotes.length - 3} autre(s) note(s)`);
+    }
+  }
+
+  // 2. Agenda du jour
+  if (latestCalendarLines && latestCalendarLines.length > 0) {
+    lines.push(...latestCalendarLines);
+  }
+
+  // 3. PSG (uniquement si < 48h / J ou J+1, avec horaire précis et compétition)
+  if (latestPsgLine) {
+    lines.push(latestPsgLine);
+  }
+
+  // 4. Météo
+  if (latestWeatherLine) {
+    lines.push(latestWeatherLine);
+  }
+
+  return lines.length > 0 ? lines : ['☀️ Brief matinal BlondiNews prêt.'];
+}
+
+function buildMorningBriefBody(nowMs = Date.now()) {
+  return buildMorningBriefLines(nowMs).join('\n');
+}
+
+function updateNotifPreviewBox() {
+  const previewEl = document.getElementById('notif-preview-box');
+  if (!previewEl) return;
+  previewEl.textContent = buildMorningBriefLines(Date.now()).join('\n');
+}
 
 function updateNotificationPermissionBadge() {
   const badge = document.getElementById('notif-perm-badge');
@@ -965,84 +1105,13 @@ async function ensureNotificationPermission() {
   return result === 'granted';
 }
 
-function isMatchWithin48Hours(utcDateStr, nowMs = Date.now()) {
-  const matchTime = new Date(utcDateStr).getTime();
-  if (Number.isNaN(matchTime)) return false;
-  const diffMs = matchTime - nowMs;
-  const max48hMs = 48 * 60 * 60 * 1000;
-  return diffMs > 0 && diffMs <= max48hMs;
-}
-
-function formatPsgMatchNotificationLine(match, nowMs = Date.now()) {
-  if (!match || !match.utcDate || !isMatchWithin48Hours(match.utcDate, nowMs)) {
-    return '';
-  }
-  const matchDate = new Date(match.utcDate);
-  const now = new Date(nowMs);
-  const sameDay =
-    matchDate.getFullYear() === now.getFullYear() &&
-    matchDate.getMonth() === now.getMonth() &&
-    matchDate.getDate() === now.getDate();
-  const tomorrow = new Date(now);
-  tomorrow.setDate(now.getDate() + 1);
-  const isTomorrow =
-    matchDate.getFullYear() === tomorrow.getFullYear() &&
-    matchDate.getMonth() === tomorrow.getMonth() &&
-    matchDate.getDate() === tomorrow.getDate();
-  const dayLabel = sameDay ? "Aujourd'hui" : (isTomorrow ? 'Demain' : matchDate.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }));
-  const heureStr = matchDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-  const home = (match.homeTeam && (match.homeTeam.shortName || match.homeTeam.name)) || 'PSG';
-  const away = (match.awayTeam && (match.awayTeam.shortName || match.awayTeam.name)) || 'Adversaire';
-  return `⚽ PSG (${dayLabel} à ${heureStr}) : ${home} vs ${away}`;
-}
-
-function buildMorningBriefLines(nowMs = Date.now()) {
-  const lines = [];
-
-  // 1. Notes (si existantes)
-  const sortedNotes = sortNotes(notes);
-  if (sortedNotes.length > 0) {
-    sortedNotes.slice(0, 3).forEach((n) => {
-      const clean = n.text.replace(/\s+/g, ' ').trim();
-      const shortText = clean.length > 65 ? clean.slice(0, 62) + '...' : clean;
-      lines.push(`📝 ${shortText}`);
-    });
-    if (sortedNotes.length > 3) {
-      lines.push(`📝 +${sortedNotes.length - 3} autre(s) note(s)`);
-    }
-  }
-
-  // 2. Agenda du jour
-  if (latestCalendarLines && latestCalendarLines.length > 0) {
-    lines.push(...latestCalendarLines);
-  } else if (latestCalendarSummary) {
-    lines.push(latestCalendarSummary);
-  }
-
-  // 3. PSG (uniquement si < 48h / J ou J+1, avec horaire précis)
-  if (latestPsgSummary) {
-    lines.push(latestPsgSummary);
-  }
-
-  // 4. Météo
-  if (latestWeatherSummary) {
-    lines.push(latestWeatherSummary);
-  }
-
-  return lines.length > 0 ? lines : ['☀️ Brief matinal BlondiNews prêt.'];
-}
-
-function buildMorningBriefBody(nowMs = Date.now()) {
-  return buildMorningBriefLines(nowMs).join('\n');
-}
-
 async function sendLocalMorningNotification(isTest = false) {
   const allowed = await ensureNotificationPermission();
   if (!allowed) return false;
 
   const cfg = getConfig();
   const title = isTest ? `${cfg.title} • Test brief (${cfg.notifTime})` : `${cfg.title} • Brief du matin`;
-  const body = buildMorningBriefBody();
+  const body = buildMorningBriefBody(Date.now());
   const options = {
     body,
     icon: 'icons/icon-192.png',
@@ -1196,7 +1265,7 @@ async function loadWeather() {
     const labels = ["Aujourd'hui", "Demain"];
 
     const [todayIcon, todayDesc] = WEATHER_CODES[daily.weathercode[0]] || ['🌡️', 'Variable'];
-    latestWeatherSummary = `${todayIcon} ${city}: ${Math.round(daily.temperature_2m_min[0])}°/${Math.round(daily.temperature_2m_max[0])}° (${todayDesc})`;
+    latestWeatherLine = `${todayIcon} Météo (${city}) : ${Math.round(daily.temperature_2m_min[0])}° / ${Math.round(daily.temperature_2m_max[0])}° • ${todayDesc}`;
 
     container.innerHTML = `<div class="weather-grid">` + labels.map((label, i) => {
       const [icon, desc] = WEATHER_CODES[daily.weathercode[i]] || ['🌡️', 'Variable'];
@@ -1210,6 +1279,7 @@ async function loadWeather() {
           <div class="muted">${desc}</div>
         </div>`;
     }).join('') + `</div>`;
+    updateNotifPreviewBox();
   } catch {
     container.textContent = 'Impossible de charger la météo.';
   }
@@ -1218,7 +1288,9 @@ async function loadWeather() {
 // 10. Calendrier PSG
 async function loadPSG() {
   const container = document.getElementById('psg-content');
-  latestPsgSummary = '';
+  const badge48h = document.getElementById('psg-48h-badge');
+  latestPsgLine = '';
+  hideEl(badge48h);
   try {
     const res = await fetch('./data/psg.json?t=' + Date.now());
     if (!res.ok) throw new Error();
@@ -1226,26 +1298,43 @@ async function loadPSG() {
 
     if (!data.matches || data.matches.length === 0) {
       container.textContent = 'Aucun match programmé prochainement.';
+      updateNotifPreviewBox();
       return;
     }
 
     const nowMs = Date.now();
     const upcoming48h = data.matches.find((m) => isMatchWithin48Hours(m.utcDate, nowMs));
-    latestPsgSummary = upcoming48h ? formatPsgMatchNotificationLine(upcoming48h, nowMs) : '';
+    if (upcoming48h) {
+      latestPsgLine = formatPsgMatchNotificationLine(upcoming48h, nowMs);
+      showEl(badge48h);
+    }
 
     container.innerHTML = data.matches.slice(0, 4).map((m) => {
       const date = new Date(m.utcDate).toLocaleString('fr-FR', {
         weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
       });
+      const homeName = escapeHtmlAttr((m.homeTeam && (m.homeTeam.shortName || m.homeTeam.name)) || 'Domicile');
+      const awayName = escapeHtmlAttr((m.awayTeam && (m.awayTeam.shortName || m.awayTeam.name)) || 'Extérieur');
+      const compInfo = getCompetitionShortLabel(m.competition);
+      const compText = compInfo.isChampionsLeague ? `⭐ **${escapeHtmlAttr(compInfo.label)}**` : escapeHtmlAttr(compInfo.label);
+      const compClass = compInfo.isChampionsLeague ? 'match-comp ucl-badge' : 'match-comp';
       return `
         <div class="match-item">
-          <div class="match-date">${date}</div>
-          <div class="match-teams">${m.homeTeam.shortName} vs ${m.awayTeam.shortName}</div>
-          <span class="match-comp">${m.competition.name}</span>
+          <div class="match-top-row">
+            <div class="match-date">${date}</div>
+            <span class="${compClass}">${compText}</span>
+          </div>
+          <div class="match-teams-row">
+            <span class="team-slot">${renderTeamLogoHtml(m.homeTeam)}<span>${homeName}</span></span>
+            <span class="match-vs">vs</span>
+            <span class="team-slot">${renderTeamLogoHtml(m.awayTeam)}<span>${awayName}</span></span>
+          </div>
         </div>`;
     }).join('');
+    updateNotifPreviewBox();
   } catch {
     container.innerHTML = '<span class="muted">En attente de la première synchronisation GitHub Actions.</span>';
+    updateNotifPreviewBox();
   }
 }
 
@@ -1256,6 +1345,7 @@ hideEl(authModal);
 hideEl(authError);
 hideEl(installModal);
 
+applyCockpitState();
 applyConfig();
 
 const initialPurge = purgeExpiredNotes(loadLocalNotes());
@@ -1264,6 +1354,7 @@ saveLocalNotes();
 renderNotes();
 
 Promise.all([loadWeather(), loadPSG(), syncNotesFromGist(), loadGoogleCalendar()]).then(() => {
+  updateNotifPreviewBox();
   checkLocalMorningSchedule();
 });
 setInterval(checkLocalMorningSchedule, 60000);
