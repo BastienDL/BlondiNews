@@ -1,5 +1,5 @@
-// BlondiNews - V0.06
-const APP_VERSION = 'V0.06';
+// BlondiNews - V0.07
+const APP_VERSION = 'V0.07';
 const NOTE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 jours
 const GIST_FILENAME = 'notes.json';
 const GCAL_SCOPE = 'https://www.googleapis.com/auth/calendar.readonly';
@@ -55,7 +55,7 @@ document.getElementById('toast-action').addEventListener('click', () => {
 // 1. Enregistrement du Service Worker
 let swRegistration = null;
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=0.06').then((reg) => {
+  navigator.serviceWorker.register('./sw.js?v=0.07').then((reg) => {
     swRegistration = reg;
     updatePushUI();
   });
@@ -620,6 +620,7 @@ document.getElementById('disconnect-gist-btn').addEventListener('click', () => {
 // 6. Google Agenda (OAuth 2.0 GIS + Google Calendar API v3, 100% privé côté client)
 let gcalTokenClient = null;
 let latestCalendarSummary = '';
+let latestCalendarLines = [];
 
 function getTodayDateKey() {
   const now = new Date();
@@ -697,19 +698,32 @@ function updateGoogleCalendarStatusUI() {
 
 function formatEventTimeRange(ev) {
   if (ev.start && ev.start.date && !ev.start.dateTime) {
-    return { label: 'Journée entière', isAllDay: true, isPast: false };
+    return { label: 'Journée entière', shortTime: 'Journée', isAllDay: true, isPast: false };
   }
   const start = new Date(ev.start.dateTime);
   const end = ev.end && ev.end.dateTime ? new Date(ev.end.dateTime) : null;
   const fmt = (d) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-  const label = end ? `${fmt(start)} – ${fmt(end)}` : fmt(start);
+  const shortTime = fmt(start);
+  const label = end ? `${fmt(start)} – ${fmt(end)}` : shortTime;
   const isPast = end ? end.getTime() < Date.now() : start.getTime() < Date.now();
-  return { label, isAllDay: false, isPast };
+  return { label, shortTime, isAllDay: false, isPast };
+}
+
+function buildCalendarNotificationLines(events) {
+  if (!events || events.length === 0) {
+    return ['📅 Agenda : Aucun RDV aujourd’hui'];
+  }
+  return events.slice(0, 4).map((ev) => {
+    const info = formatEventTimeRange(ev);
+    const title = ev.summary || '(Sans titre)';
+    return info.isAllDay ? `📅 Journée • ${title}` : `📅 ${info.shortTime} • ${title}`;
+  });
 }
 
 function renderCalendarEvents(events, fromCache = false, cachedAt = null) {
   const container = document.getElementById('calendar-content');
   container.innerHTML = '';
+  latestCalendarLines = buildCalendarNotificationLines(events);
 
   if (!events || events.length === 0) {
     latestCalendarSummary = '📅 Agenda libre';
@@ -951,19 +965,75 @@ async function ensureNotificationPermission() {
   return result === 'granted';
 }
 
-function buildMorningBriefBody() {
-  const parts = [];
-  if (latestWeatherSummary) parts.push(latestWeatherSummary);
-  if (latestCalendarSummary) parts.push(latestCalendarSummary);
-  if (latestPsgSummary) parts.push(latestPsgSummary);
-  const sorted = sortNotes(notes);
-  if (sorted.length > 0) {
-    const first = sorted[0].text;
-    const shortNote = first.length > 55 ? first.slice(0, 52) + '...' : first;
-    const extra = sorted.length > 1 ? ` (+${sorted.length - 1})` : '';
-    parts.push(`📝 ${shortNote}${extra}`);
+function isMatchWithin48Hours(utcDateStr, nowMs = Date.now()) {
+  const matchTime = new Date(utcDateStr).getTime();
+  if (Number.isNaN(matchTime)) return false;
+  const diffMs = matchTime - nowMs;
+  const max48hMs = 48 * 60 * 60 * 1000;
+  return diffMs > 0 && diffMs <= max48hMs;
+}
+
+function formatPsgMatchNotificationLine(match, nowMs = Date.now()) {
+  if (!match || !match.utcDate || !isMatchWithin48Hours(match.utcDate, nowMs)) {
+    return '';
   }
-  return parts.length > 0 ? parts.join(' • ') : 'Ouvrez BlondiNews pour consulter votre brief du jour.';
+  const matchDate = new Date(match.utcDate);
+  const now = new Date(nowMs);
+  const sameDay =
+    matchDate.getFullYear() === now.getFullYear() &&
+    matchDate.getMonth() === now.getMonth() &&
+    matchDate.getDate() === now.getDate();
+  const tomorrow = new Date(now);
+  tomorrow.setDate(now.getDate() + 1);
+  const isTomorrow =
+    matchDate.getFullYear() === tomorrow.getFullYear() &&
+    matchDate.getMonth() === tomorrow.getMonth() &&
+    matchDate.getDate() === tomorrow.getDate();
+  const dayLabel = sameDay ? "Aujourd'hui" : (isTomorrow ? 'Demain' : matchDate.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }));
+  const heureStr = matchDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const home = (match.homeTeam && (match.homeTeam.shortName || match.homeTeam.name)) || 'PSG';
+  const away = (match.awayTeam && (match.awayTeam.shortName || match.awayTeam.name)) || 'Adversaire';
+  return `⚽ PSG (${dayLabel} à ${heureStr}) : ${home} vs ${away}`;
+}
+
+function buildMorningBriefLines(nowMs = Date.now()) {
+  const lines = [];
+
+  // 1. Notes (si existantes)
+  const sortedNotes = sortNotes(notes);
+  if (sortedNotes.length > 0) {
+    sortedNotes.slice(0, 3).forEach((n) => {
+      const clean = n.text.replace(/\s+/g, ' ').trim();
+      const shortText = clean.length > 65 ? clean.slice(0, 62) + '...' : clean;
+      lines.push(`📝 ${shortText}`);
+    });
+    if (sortedNotes.length > 3) {
+      lines.push(`📝 +${sortedNotes.length - 3} autre(s) note(s)`);
+    }
+  }
+
+  // 2. Agenda du jour
+  if (latestCalendarLines && latestCalendarLines.length > 0) {
+    lines.push(...latestCalendarLines);
+  } else if (latestCalendarSummary) {
+    lines.push(latestCalendarSummary);
+  }
+
+  // 3. PSG (uniquement si < 48h / J ou J+1, avec horaire précis)
+  if (latestPsgSummary) {
+    lines.push(latestPsgSummary);
+  }
+
+  // 4. Météo
+  if (latestWeatherSummary) {
+    lines.push(latestWeatherSummary);
+  }
+
+  return lines.length > 0 ? lines : ['☀️ Brief matinal BlondiNews prêt.'];
+}
+
+function buildMorningBriefBody(nowMs = Date.now()) {
+  return buildMorningBriefLines(nowMs).join('\n');
 }
 
 async function sendLocalMorningNotification(isTest = false) {
@@ -1148,6 +1218,7 @@ async function loadWeather() {
 // 10. Calendrier PSG
 async function loadPSG() {
   const container = document.getElementById('psg-content');
+  latestPsgSummary = '';
   try {
     const res = await fetch('./data/psg.json?t=' + Date.now());
     if (!res.ok) throw new Error();
@@ -1158,11 +1229,9 @@ async function loadPSG() {
       return;
     }
 
-    const nextMatch = data.matches[0];
-    const nextDate = new Date(nextMatch.utcDate).toLocaleString('fr-FR', {
-      weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
-    });
-    latestPsgSummary = `⚽ ${nextMatch.homeTeam.shortName} vs ${nextMatch.awayTeam.shortName} (${nextDate})`;
+    const nowMs = Date.now();
+    const upcoming48h = data.matches.find((m) => isMatchWithin48Hours(m.utcDate, nowMs));
+    latestPsgSummary = upcoming48h ? formatPsgMatchNotificationLine(upcoming48h, nowMs) : '';
 
     container.innerHTML = data.matches.slice(0, 4).map((m) => {
       const date = new Date(m.utcDate).toLocaleString('fr-FR', {

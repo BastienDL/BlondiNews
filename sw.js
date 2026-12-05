@@ -1,4 +1,4 @@
-const SW_VERSION = 'blondinews-v0.06';
+const SW_VERSION = 'blondinews-v0.07';
 
 self.addEventListener('install', () => {
   self.skipWaiting();

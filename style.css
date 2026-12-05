@@ -147,7 +147,7 @@ button:active {
 .card h2 {
   font-size: 0.82rem;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.07em;
   color: var(--accent);
   margin-bottom: 0.95rem;
 }
@@ -181,7 +181,7 @@ button:active {
 
 .note-item {
   background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 12px;
   padding: 0.8rem 0.9rem;
 }
@@ -239,7 +239,7 @@ button:active {
 .timestamp-badge {
   font-size: 0.72rem;
   color: var(--muted);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.07);
   padding: 0.2rem 0.55rem;
   border-radius: 999px;
   white-space: nowrap;
@@ -254,7 +254,7 @@ button:active {
 
 .cal-event-item {
   background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.07);
   border-left: 3px solid var(--accent);
   border-radius: 12px;
   padding: 0.72rem 0.85rem;
