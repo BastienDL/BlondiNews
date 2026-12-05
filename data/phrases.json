@@ -1,0 +1,1433 @@
+{
+  "meta": {
+    "app": "BlondiNews",
+    "addressee": "Angélique",
+    "addresseeNicknames": [
+      "Ma princesse",
+      "mon amoureuse",
+      "ma chérie",
+      "La chérie"
+    ],
+    "senderNicknamesUsedByHer": [
+      "mon blondi",
+      "Blondi",
+      "Blondinours"
+    ],
+    "firstNamesUsedInPhrases": false,
+    "selectionMode": "daily_random_no_repeat_until_cycle",
+    "toneMix": "mostly_sweet_romantic_affectionate_with_occasional_playful_teasing",
+    "angeliqueProfile": {
+      "passions": [
+        "animés et mangas",
+        "shopping",
+        "lecture",
+        "romance fantastique",
+        "dragons (univers dragons / Fourth Wing)"
+      ],
+      "favoritePokemon": "Évoli",
+      "petExpressions": [
+        "tête de nœud",
+        "tête de linotte"
+      ],
+      "birthDate": "1997-01-30",
+      "adaptiveAge": true
+    },
+    "senderProfile": {
+      "passionsAndTraits": [
+        "PSG",
+        "football",
+        "politique",
+        "costumes homme"
+      ]
+    },
+    "sharedDog": {
+      "name": "Louna",
+      "age": 11
+    },
+    "favoriteOrleansSpots": [
+      "Sushiko",
+      "Le Bouillon"
+    ],
+    "milestones": {
+      "angelique_birthday": "1997-01-30",
+      "first_meeting_garden_ice_cafe_orleans_and_cinema": "2020-02-02",
+      "couple_date_sushis_and_detective_pikachu": "2020-02-05",
+      "sender_birthday": "1992-02-12",
+      "first_vacation_cap_dagde": "2020-07",
+      "pacs_weekend_loire_friends_family": "2025-06-01",
+      "pacs_town_hall_officialization": "2025-06-02",
+      "mediterranean_cruise_best_trip": "2025-06"
+    },
+    "seasonalHolidays": [
+      "noel",
+      "paques",
+      "saint_valentin",
+      "nouvel_an"
+    ]
+  },
+  "phrases": [
+    {
+      "id": 1,
+      "category": "anniversaire_chérie",
+      "trigger": {
+        "type": "date",
+        "month": 1,
+        "day": 30,
+        "windowDaysBefore": 3
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "anniversaire",
+        "30-janvier",
+        "anniversaire"
+      ],
+      "text": "Joyeux anniversaire Ma princesse. Voir grandir ta lumière année après année — et à {angelique_age} ans encore plus — est l'un des plus beaux privilèges de ma vie."
+    },
+    {
+      "id": 2,
+      "category": "premiere_rencontre",
+      "trigger": {
+        "type": "date",
+        "month": 2,
+        "day": 2,
+        "windowDaysBefore": 2
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "2-fevrier",
+        "garden-ice-cafe",
+        "orleans",
+        "cinema"
+      ],
+      "text": "Un café glacé au Garden Ice Café d'Orléans, une salle de cinéma, et le début d'une histoire qui a tout changé. Merci d'être mon amoureuse."
+    },
+    {
+      "id": 3,
+      "category": "date_couple",
+      "trigger": {
+        "type": "date",
+        "month": 2,
+        "day": 5,
+        "windowDaysBefore": 2
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "5-fevrier",
+        "sushis",
+        "detective-pikachu",
+        "pokemon"
+      ],
+      "text": "Quelques sushis, Détective Pikachu, et nous deux qui devenons officiellement un « nous » : le meilleur scénario que le destin ait écrit pour moi, ma chérie."
+    },
+    {
+      "id": 4,
+      "category": "anniversaire_blondi",
+      "trigger": {
+        "type": "date",
+        "month": 2,
+        "day": 12,
+        "windowDaysBefore": 2
+      },
+      "tone": "affectueux",
+      "tags": [
+        "12-fevrier",
+        "anniversaire"
+      ],
+      "text": "C'est l'anniversaire de ton Blondinours aujourd'hui, mais le plus beau cadeau de ma vie, c'est de t'aimer à tes côtés, mon amoureuse."
+    },
+    {
+      "id": 5,
+      "category": "pacs_loire",
+      "trigger": {
+        "type": "date",
+        "month": 6,
+        "day": 1,
+        "windowDaysBefore": 4
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "1-juin",
+        "pacs",
+        "loire",
+        "famille",
+        "amis"
+      ],
+      "text": "Trois jours de fête au bord de la Loire avec nos familles et nos amis pour sceller notre PACS : l'un des plus doux sommets de notre histoire, Ma princesse."
+    },
+    {
+      "id": 6,
+      "category": "officialisation_mairie",
+      "trigger": {
+        "type": "date",
+        "month": 6,
+        "day": 2,
+        "windowDaysBefore": 2
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "2-juin",
+        "pacs",
+        "mairie"
+      ],
+      "text": "En mairie, notre amour a pris sa signature officielle. Je te choisirais encore à chaque saison, ma chérie."
+    },
+    {
+      "id": 7,
+      "category": "croisiere_mediterranee",
+      "trigger": {
+        "type": "date",
+        "month": 6,
+        "day": 15,
+        "windowDaysBefore": 7
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "juin-2025",
+        "croisiere",
+        "mediterranee",
+        "voyage"
+      ],
+      "text": "Si je ferme les yeux, je revois le bleu de la Méditerranée de notre croisière de juin 2025 : notre plus beau voyage, main dans la main, mon amoureuse."
+    },
+    {
+      "id": 8,
+      "category": "vacances_cap_dagde",
+      "trigger": {
+        "type": "date",
+        "month": 7,
+        "day": 15,
+        "windowDaysBefore": 6
+      },
+      "tone": "affectueux",
+      "tags": [
+        "juillet-2020",
+        "cap-dagde",
+        "vacances"
+      ],
+      "text": "Juillet 2020 au Cap d'Agde, nos premières vacances ensemble : déjà cette évidence que rien ne remplacerait jamais ta place près de moi, ma chérie."
+    },
+    {
+      "id": 9,
+      "category": "fetes_saisons",
+      "trigger": {
+        "type": "date",
+        "month": 12,
+        "day": 25,
+        "windowDaysBefore": 7
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "noel",
+        "hiver"
+      ],
+      "text": "Joyeux Noël Ma princesse : entre guirlandes, douceurs d'hiver et Louna blottie pas loin, tu es mon plus beau cadeau."
+    },
+    {
+      "id": 10,
+      "category": "fetes_saisons",
+      "trigger": {
+        "type": "holiday",
+        "name": "paques",
+        "windowDaysBefore": 4
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "paques",
+        "printemps"
+      ],
+      "text": "Comme un matin de Pâques qui réveille la lumière, ton sourire fait éclore tout ce que j'ai de plus tendre pour toi, mon amoureuse."
+    },
+    {
+      "id": 11,
+      "category": "fetes_saisons",
+      "trigger": {
+        "type": "date",
+        "month": 2,
+        "day": 14,
+        "windowDaysBefore": 3
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "saint-valentin"
+      ],
+      "text": "Pas besoin d'attendre la Saint-Valentin pour te le dire, ma chérie : t'aimer est le fil rouge le plus doux de ma vie."
+    },
+    {
+      "id": 12,
+      "category": "fetes_saisons",
+      "trigger": {
+        "type": "date",
+        "month": 1,
+        "day": 1,
+        "windowDaysBefore": 3
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "nouvel-an",
+        "avenir"
+      ],
+      "text": "Nouvelle année qui commence, Ma princesse : j'ai hâte de continuer d'écrire notre histoire, page après page, à tes côtés."
+    },
+    {
+      "id": 13,
+      "category": "tendresse",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "douceur",
+        "ma-princesse"
+      ],
+      "text": "Dans le tourbillon de la journée, penser à toi reste toujours mon refuge le plus doux, Ma princesse."
+    },
+    {
+      "id": 14,
+      "category": "tendresse",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "ma-cherie",
+        "matin"
+      ],
+      "text": "Si ce message t'accompagne au réveil, sache que tu es la première pensée qui réchauffe mon cœur, ma chérie."
+    },
+    {
+      "id": 15,
+      "category": "tendresse",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "mon-amoureuse",
+        "evidence"
+      ],
+      "text": "Il y a des évidences qui ne s'expliquent pas : te regarder, t'écouter et t'aimer en font partie, mon amoureuse."
+    },
+    {
+      "id": 16,
+      "category": "tendresse",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "la-cherie",
+        "tendresse"
+      ],
+      "text": "J'adore la douceur que tu poses sur nos journées, La chérie. Merci d'être ce que tu es."
+    },
+    {
+      "id": 17,
+      "category": "tendresse",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "cocon",
+        "serenite"
+      ],
+      "text": "À tes côtés, le monde peut aller vite : avec toi, j'ai toujours l'impression d'être au bon endroit, ma chérie."
+    },
+    {
+      "id": 18,
+      "category": "tendresse",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "sourire",
+        "ma-princesse"
+      ],
+      "text": "Un simple sourire de toi me désarme et me rappelle combien j'ai de la chance de t'avoir, Ma princesse."
+    },
+    {
+      "id": 19,
+      "category": "tendresse",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "promesse",
+        "mon-amoureuse"
+      ],
+      "text": "Aujourd'hui, demain et encore longtemps : mon cœur a trouvé sa maison chez toi, mon amoureuse."
+    },
+    {
+      "id": 20,
+      "category": "tendresse",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "retrouvailles",
+        "soir"
+      ],
+      "text": "Plus les heures avancent, plus j'ai hâte de te retrouver et de poser ma main sur la tienne, ma chérie."
+    },
+    {
+      "id": 21,
+      "category": "tendresse",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "complicite",
+        "la-cherie"
+      ],
+      "text": "Notre complicité a ce parfum rare des histoires vraies, celles qui grandissent sans jamais s'user, La chérie."
+    },
+    {
+      "id": 22,
+      "category": "tendresse",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "chaleur",
+        "ma-princesse"
+      ],
+      "text": "Tu es ma chaleur d'hiver et ma brise d'été, Ma princesse. Je t'aime fort."
+    },
+    {
+      "id": 23,
+      "category": "tendresse",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "gratitude",
+        "mon-amoureuse"
+      ],
+      "text": "Merci pour ta patience, ton cœur, tes fous rires et tout ce qu'on construit ensemble, mon amoureuse."
+    },
+    {
+      "id": 24,
+      "category": "tendresse",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "calin",
+        "ma-cherie"
+      ],
+      "text": "Garde-moi un gros câlin au chaud pour ce soir, ma chérie : ton Blondinours en aura bien besoin."
+    },
+    {
+      "id": 25,
+      "category": "tendresse",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "lumiere",
+        "la-cherie"
+      ],
+      "text": "Tu mets de la lumière là où il n'y avait que de la routine, La chérie."
+    },
+    {
+      "id": 26,
+      "category": "tendresse",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "main-dans-la-main",
+        "ma-princesse"
+      ],
+      "text": "Avancer à deux, main dans la main, c'est mon aventure préférée, Ma princesse."
+    },
+    {
+      "id": 27,
+      "category": "tendresse",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "amour-profond",
+        "mon-amoureuse"
+      ],
+      "text": "Je t'aime avec une tendresse tranquille et profonde qui ne faiblit jamais, mon amoureuse."
+    },
+    {
+      "id": 28,
+      "category": "tendresse",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "pensee-douce",
+        "ma-cherie"
+      ],
+      "text": "Juste un petit mot doux en passant pour te rappeler que tu es tout pour moi, ma chérie."
+    },
+    {
+      "id": 29,
+      "category": "tendresse",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "beaute",
+        "la-cherie"
+      ],
+      "text": "J'aime qui tu es à {angelique_age} ans : entière, sensible, drôle, passionnée et tellement précieuse, La chérie."
+    },
+    {
+      "id": 30,
+      "category": "tendresse",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "apaisement",
+        "ma-princesse"
+      ],
+      "text": "Un mot de toi et la pression redescend aussitôt, Ma princesse."
+    },
+    {
+      "id": 31,
+      "category": "tendresse",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "voyage-interieur",
+        "mon-amoureuse"
+      ],
+      "text": "De la Méditerranée à nos soirées à la maison, mon plus beau paysage reste ton sourire, mon amoureuse."
+    },
+    {
+      "id": 32,
+      "category": "tendresse",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "fidelite-coeur",
+        "ma-cherie"
+      ],
+      "text": "Mon cœur te connaît par cœur et te choisit encore à chaque battement, ma chérie."
+    },
+    {
+      "id": 33,
+      "category": "tendresse",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "harmonie",
+        "la-cherie"
+      ],
+      "text": "On a trouvé notre rythme, notre douceur et notre maison commune : ça n'a pas de prix, La chérie."
+    },
+    {
+      "id": 34,
+      "category": "tendresse",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "bonheur-simple",
+        "ma-princesse"
+      ],
+      "text": "Les choses les plus simples avec toi sont souvent les plus belles, Ma princesse."
+    },
+    {
+      "id": 35,
+      "category": "tendresse",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "tendresse-infinie",
+        "mon-amoureuse"
+      ],
+      "text": "Je t'aime aujourd'hui, demain et à chaque instant que la vie nous offre, mon amoureuse."
+    },
+    {
+      "id": 36,
+      "category": "tendresse",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "douceur-matinale",
+        "ma-cherie"
+      ],
+      "text": "Belle journée à toi, ma chérie : que tout te soit doux et léger aujourd'hui."
+    },
+    {
+      "id": 37,
+      "category": "tendresse",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "coeur-a-coeur",
+        "la-cherie"
+      ],
+      "text": "Si tu savais à quel point je tiens à toi, La chérie, tu sourirais jusqu'à ce soir."
+    },
+    {
+      "id": 38,
+      "category": "tendresse",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "toujours-ensemble",
+        "ma-princesse"
+      ],
+      "text": "Quoi qu'il arrive, on forme une équipe solide et tendre, Ma princesse."
+    },
+    {
+      "id": 39,
+      "category": "taquin_moqueur",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "taquin_moqueur",
+      "tags": [
+        "tete-de-linotte",
+        "taquin"
+      ],
+      "text": "Bonjour ma petite tête de linotte : as-tu bien pensé à tout aujourd'hui, ou dois-je venir vérifier avec mon plus beau costume ?"
+    },
+    {
+      "id": 40,
+      "category": "taquin_moqueur",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "taquin_moqueur",
+      "tags": [
+        "tete-de-noeud",
+        "taquin"
+      ],
+      "text": "Coucou tête de nœud : je te taquine, mais tu sais très bien que tu restes ma princesse préférée."
+    },
+    {
+      "id": 41,
+      "category": "taquin_moqueur",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "taquin_moqueur",
+      "tags": [
+        "shopping",
+        "taquin"
+      ],
+      "text": "Alerte shopping en vue, mon amoureuse : j'ai déjà préparé mon sourire le plus patient (et mon portefeuille reste vigilant)."
+    },
+    {
+      "id": 42,
+      "category": "taquin_moqueur",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "taquin_moqueur",
+      "tags": [
+        "tete-de-linotte",
+        "lecture"
+      ],
+      "text": "Encore plongée dans tes romans fantastiques et tes dragons, tête de linotte ? N'oublie pas de revenir sur Terre pour me faire un bisou, ma chérie."
+    },
+    {
+      "id": 43,
+      "category": "taquin_moqueur",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "taquin_moqueur",
+      "tags": [
+        "tete-de-noeud",
+        "affectueux"
+      ],
+      "text": "Alors comme ça on fait sa tête de nœud aujourd'hui ? Dommage, je te trouve encore plus craquante quand tu boudes, Ma princesse."
+    },
+    {
+      "id": 44,
+      "category": "taquin_moqueur",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "taquin_moqueur",
+      "tags": [
+        "animes-mangas",
+        "taquin"
+      ],
+      "text": "Si ta journée était un animé, La chérie, ce serait une romance fantastique avec un héros blond en costume qui ne pense qu'à toi."
+    },
+    {
+      "id": 45,
+      "category": "taquin_moqueur",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "taquin_moqueur",
+      "tags": [
+        "tete-de-linotte",
+        "louna"
+      ],
+      "text": "Même Louna à 11 ans a plus de mémoire que toi parfois, ma petite tête de linotte — mais je t'aime quand même à la folie, mon amoureuse."
+    },
+    {
+      "id": 46,
+      "category": "taquin_moqueur",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "taquin_moqueur",
+      "tags": [
+        "himym",
+        "taquin"
+      ],
+      "text": "C'est pour être avec toi que j'ai mis mon plus beau costume aujourd'hui, ma chérie. Suit up — et fais-moi un sourire, tête de nœud !"
+    },
+    {
+      "id": 47,
+      "category": "taquin_moqueur",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "taquin_moqueur",
+      "tags": [
+        "tete-de-noeud",
+        "psg"
+      ],
+      "text": "Même le PSG joue plus calmement que toi quand tu cherches un truc que tu as déjà dans la main, tête de nœud ! Je t'adore, Ma princesse."
+    },
+    {
+      "id": 48,
+      "category": "taquin_moqueur",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "taquin_moqueur",
+      "tags": [
+        "tete-de-linotte",
+        "douceur"
+      ],
+      "text": "Petite tête de linotte au grand cœur : je pardonne tous tes oublis d'un simple regard de toi, mon amoureuse."
+    },
+    {
+      "id": 49,
+      "category": "taquin_moqueur",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "taquin_moqueur",
+      "tags": [
+        "sushiko",
+        "taquin"
+      ],
+      "text": "Si on passait faire un tour chez Sushiko, ma chérie ? Promis, je ne te pique pas trop de pièces... enfin presque pas, tête de nœud."
+    },
+    {
+      "id": 50,
+      "category": "taquin_moqueur",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "taquin_moqueur",
+      "tags": [
+        "le-bouillon",
+        "taquin"
+      ],
+      "text": "Un bon repas au Bouillon à Orléans et une tête de linotte en face de moi : le combo gagnant de mon amoureuse."
+    },
+    {
+      "id": 51,
+      "category": "taquin_moqueur",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "taquin_moqueur",
+      "tags": [
+        "tete-de-noeud",
+        "dragons"
+      ],
+      "text": "Tu chevaucherais des dragons sans broncher, La chérie, mais tu hésites encore devant trois paires de chaussures : adorable tête de nœud !"
+    },
+    {
+      "id": 52,
+      "category": "taquin_moqueur",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "taquin_moqueur",
+      "tags": [
+        "taquin",
+        "blondinours"
+      ],
+      "text": "Ton Blondinours a beau parler politique et foot, il perd tous ses moyens dès que tu lui fais ton regard de princesse."
+    },
+    {
+      "id": 53,
+      "category": "taquin_moqueur",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "taquin_moqueur",
+      "tags": [
+        "tete-de-linotte",
+        "evoli"
+      ],
+      "text": "Aussi mignonne et imprévisible qu'un Évoli, ma chérie — avec juste un petit côté tête de linotte qui me fait fondre."
+    },
+    {
+      "id": 54,
+      "category": "taquin_moqueur",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "taquin_moqueur",
+      "tags": [
+        "tete-de-noeud",
+        "tendresse"
+      ],
+      "text": "Je te charrie, je te taquine, mais au fond tu le sais, tête de nœud : je suis fou de toi, Ma princesse."
+    },
+    {
+      "id": 55,
+      "category": "ou_je_suis_ce_que_je_fais",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "ou-je-suis",
+        "deplacement"
+      ],
+      "text": "Où que je sois aujourd'hui, ma chérie, une partie de moi pense déjà à l'heure où je te retrouve."
+    },
+    {
+      "id": 56,
+      "category": "ou_je_suis_ce_que_je_fais",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "ce-que-je-fais",
+        "pensee"
+      ],
+      "text": "Entre mes rendez-vous, mes lectures et ce que j'ai à faire aujourd'hui, tu restes mon fil conducteur, mon amoureuse."
+    },
+    {
+      "id": 57,
+      "category": "ou_je_suis_ce_que_je_fais",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "costume",
+        "ce-que-je-fais"
+      ],
+      "text": "En costume aujourd'hui, bien droit dans mes bottes, mais le cœur toujours tourné vers toi, Ma princesse."
+    },
+    {
+      "id": 58,
+      "category": "ou_je_suis_ce_que_je_fais",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "orleans",
+        "ou-je-suis"
+      ],
+      "text": "Dans les rues d'Orléans aujourd'hui, chaque pas me rappelle à quel point j'aime notre vie ici, La chérie."
+    },
+    {
+      "id": 59,
+      "category": "ou_je_suis_ce_que_je_fais",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "a-quoi-je-dois-penser",
+        "rappel"
+      ],
+      "text": "Ce à quoi je dois penser aujourd'hui : avancer sur mes projets, ne rien laisser traîner et ne pas oublier de t'embrasser, ma chérie."
+    },
+    {
+      "id": 60,
+      "category": "ou_je_suis_ce_que_je_fais",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "politique-actualite",
+        "ce-que-je-fais"
+      ],
+      "text": "J'ai beau suivre l'actualité et la politique de près, ma vraie priorité du jour reste notre bonheur, mon amoureuse."
+    },
+    {
+      "id": 61,
+      "category": "ou_je_suis_ce_que_je_fais",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "trajet",
+        "ou-je-suis"
+      ],
+      "text": "Sur la route ou au travail aujourd'hui, savoir que tu m'attends donne du sens à tout, Ma princesse."
+    },
+    {
+      "id": 62,
+      "category": "ou_je_suis_ce_que_je_fais",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "taquin_moqueur",
+      "tags": [
+        "tete-de-linotte",
+        "ce-que-je-fais"
+      ],
+      "text": "Je dois garder le cap sur ma journée aujourd'hui, La chérie — et veiller à ce que ma tête de linotte n'oublie rien non plus !"
+    },
+    {
+      "id": 63,
+      "category": "ou_je_suis_ce_que_je_fais",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "loire",
+        "ou-je-suis"
+      ],
+      "text": "Près de la Loire ou ailleurs, mon cap reste toujours fixé sur toi, ma chérie."
+    },
+    {
+      "id": 64,
+      "category": "ou_je_suis_ce_que_je_fais",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "organisation",
+        "ce-que-je-fais"
+      ],
+      "text": "Je m'organise aujourd'hui pour tout boucler proprement et me garder du temps rien que pour nous, mon amoureuse."
+    },
+    {
+      "id": 65,
+      "category": "ou_je_suis_ce_que_je_fais",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "presence",
+        "Ma-princesse"
+      ],
+      "text": "Même quand l'agenda est chargé, tu as toujours la première place dans ma tête, Ma princesse."
+    },
+    {
+      "id": 66,
+      "category": "ou_je_suis_ce_que_je_fais",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "sushiko",
+        "envie"
+      ],
+      "text": "Si on s'offrait un petit moment Sushiko prochainement, ma chérie ? Ça me fait déjà sourire rien que d'y penser."
+    },
+    {
+      "id": 67,
+      "category": "ou_je_suis_ce_que_je_fais",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "le-bouillon",
+        "partage"
+      ],
+      "text": "Rien de tel qu'une belle table au Bouillon pour refaire le monde avec toi, mon amoureuse."
+    },
+    {
+      "id": 68,
+      "category": "ou_je_suis_ce_que_je_fais",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "retour",
+        "la-cherie"
+      ],
+      "text": "Ce soir, quand je rentrerai, La chérie, j'aurai juste envie de te serrer contre moi."
+    },
+    {
+      "id": 69,
+      "category": "ou_je_suis_ce_que_je_fais",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "avenir",
+        "ma-princesse"
+      ],
+      "text": "Chaque chose que je construis aujourd'hui a un horizon commun : nous deux, Ma princesse."
+    },
+    {
+      "id": 70,
+      "category": "ou_je_suis_ce_que_je_fais",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "pause-cafe",
+        "ma-cherie"
+      ],
+      "text": "Petite pause dans ma journée pour te dire que tu me manques un peu, ma chérie."
+    },
+    {
+      "id": 71,
+      "category": "ou_je_suis_ce_que_je_fais",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "taquin_moqueur",
+      "tags": [
+        "tete-de-noeud",
+        "ce-que-je-fais"
+      ],
+      "text": "Je gère ma journée sérieusement, tête de nœud — enfin presque sérieusement, il faut bien garder un peu de légèreté pour toi, mon amoureuse."
+    },
+    {
+      "id": 72,
+      "category": "ou_je_suis_ce_que_je_fais",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "clarte",
+        "la-cherie"
+      ],
+      "text": "L'esprit clair, le cœur apaisé et toi en tête : voilà une belle façon d'aborder la journée, La chérie."
+    },
+    {
+      "id": 73,
+      "category": "ou_je_suis_ce_que_je_fais",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "attention",
+        "ma-princesse"
+      ],
+      "text": "Je pense à ce qui te ferait plaisir aujourd'hui, Ma princesse, parce que ton bonheur me rend heureux."
+    },
+    {
+      "id": 74,
+      "category": "ou_je_suis_ce_que_je_fais",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "equilibre",
+        "ma-cherie"
+      ],
+      "text": "Entre mes obligations et nos moments à deux, je veille toujours à protéger notre bulle, ma chérie."
+    },
+    {
+      "id": 75,
+      "category": "ou_je_suis_ce_que_je_fais",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "elan",
+        "mon-amoureuse"
+      ],
+      "text": "Avec toi à mes côtés, j'ai l'élan pour tout traverser, mon amoureuse."
+    },
+    {
+      "id": 76,
+      "category": "ou_je_suis_ce_que_je_fais",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "soiree",
+        "la-cherie"
+      ],
+      "text": "Quand la journée s'étire, mon plus beau rendez-vous reste celui avec toi, La chérie."
+    },
+    {
+      "id": 77,
+      "category": "passions_univers",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "psg",
+        "foot",
+        "ma-princesse"
+      ],
+      "text": "Le foot et le PSG me font vibrer, Ma princesse, mais c'est toi qui fais battre mon cœur au rythme le plus fort."
+    },
+    {
+      "id": 78,
+      "category": "passions_univers",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "psg",
+        "ma-cherie"
+      ],
+      "text": "Qu'il y ait match ou non, ma plus belle victoire reste d'être à tes côtés, ma chérie."
+    },
+    {
+      "id": 79,
+      "category": "passions_univers",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "dragons",
+        "romance-fantastique",
+        "mon-amoureuse"
+      ],
+      "text": "Tu aimes les romans fantastiques et les dragons : moi, j'ai trouvé mon plus précieux trésor bien réel en toi, mon amoureuse."
+    },
+    {
+      "id": 80,
+      "category": "passions_univers",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "dragons",
+        "four-thing",
+        "la-cherie"
+      ],
+      "text": "Même au milieu d'un monde de dragons et de liens indéfectibles, La chérie, rien n'égale le lien qui nous unit."
+    },
+    {
+      "id": 81,
+      "category": "passions_univers",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "evoli",
+        "pokemon",
+        "ma-princesse"
+      ],
+      "text": "Si notre amour était un Pokémon, il aurait la douceur et les mille nuances d'Évoli, Ma princesse."
+    },
+    {
+      "id": 82,
+      "category": "passions_univers",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "pokemon",
+        "detective-pikachu",
+        "ma-cherie"
+      ],
+      "text": "Depuis Détective Pikachu et nos sushis, notre équipe est imbattable, ma chérie."
+    },
+    {
+      "id": 83,
+      "category": "passions_univers",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "himym",
+        "mon-amoureuse"
+      ],
+      "text": "Dans How I Met Your Mother, ils cherchent tous la bonne personne ; moi, je l'ai trouvée et je l'aime chaque jour, mon amoureuse."
+    },
+    {
+      "id": 84,
+      "category": "passions_univers",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "taquin_moqueur",
+      "tags": [
+        "himym",
+        "costume",
+        "taquin"
+      ],
+      "text": "Un peu de HIMYM, un costume bien coupé et toi qui me fais rire : difficile de faire mieux, tête de nœud !"
+    },
+    {
+      "id": 85,
+      "category": "passions_univers",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "animes",
+        "mangas",
+        "la-cherie"
+      ],
+      "text": "J'adore te voir t'enthousiasmer pour tes animés et tes mangas, La chérie : ta passion me charme toujours autant."
+    },
+    {
+      "id": 86,
+      "category": "passions_univers",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "lecture",
+        "ma-princesse"
+      ],
+      "text": "Te voir plongée dans un bon livre avec ta bulle de calme, Ma princesse, c'est l'une des images que je préfère."
+    },
+    {
+      "id": 87,
+      "category": "passions_univers",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "louna",
+        "11-ans",
+        "ma-cherie"
+      ],
+      "text": "Un câlin à notre petite chienne d'amour Louna — déjà 11 ans de tendresse à nos côtés — et un baiser pour toi, ma chérie."
+    },
+    {
+      "id": 88,
+      "category": "passions_univers",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "louna",
+        "foyer",
+        "mon-amoureuse"
+      ],
+      "text": "Entre nos moments à deux et Louna qui veille sur notre cocon, notre petit foyer a une âme unique, mon amoureuse."
+    },
+    {
+      "id": 89,
+      "category": "passions_univers",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "costume",
+        "politique",
+        "la-cherie"
+      ],
+      "text": "Entre costumes, politique et foot, j'ai mes passions bien à moi, mais c'est toi qui donnes de la douceur à tout le reste, La chérie."
+    },
+    {
+      "id": 90,
+      "category": "passions_univers",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "shopping",
+        "ma-princesse"
+      ],
+      "text": "Même en session shopping, Ma princesse, ce que je préfère c'est de te voir rayonner et rire."
+    },
+    {
+      "id": 91,
+      "category": "passions_univers",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "romance-fantastique",
+        "ma-cherie"
+      ],
+      "text": "Les plus belles romances fantastiques n'ont rien à envier à ce qu'on vit ensemble depuis 2020, ma chérie."
+    },
+    {
+      "id": 92,
+      "category": "passions_univers",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "taquin_moqueur",
+      "tags": [
+        "evoli",
+        "tete-de-linotte"
+      ],
+      "text": "Évoli évolue en plein de formes, ma chérie, mais toi tu restes ma tête de linotte préférée sous toutes tes coutures !"
+    },
+    {
+      "id": 93,
+      "category": "passions_univers",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "sushiko",
+        "le-bouillon",
+        "orleans"
+      ],
+      "text": "De Sushiko au Bouillon à Orléans, chaque table partagée avec toi a le goût du bonheur, mon amoureuse."
+    },
+    {
+      "id": 94,
+      "category": "passions_univers",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "psg",
+        "costume",
+        "la-cherie"
+      ],
+      "text": "Du costume élégant aux soirées foot, je reste fidèle à ce que j'aime — et encore plus fidèle à toi, La chérie."
+    },
+    {
+      "id": 95,
+      "category": "passions_univers",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "dragons",
+        "courage",
+        "ma-princesse"
+      ],
+      "text": "Tu as ce mélange rare de douceur et de caractère qui ferait plier un dragon, Ma princesse."
+    },
+    {
+      "id": 96,
+      "category": "passions_univers",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "louna",
+        "tendresse",
+        "ma-cherie"
+      ],
+      "text": "Notre petite Louna de 11 ans nous rappelle chaque jour la valeur du temps qui passe et de l'amour qu'on se donne, ma chérie."
+    },
+    {
+      "id": 97,
+      "category": "passions_univers",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "himym",
+        "souvenir",
+        "mon-amoureuse"
+      ],
+      "text": "S'il fallait raconter notre histoire à la manière d'un épisode de HIMYM, le titre serait simplement : « Elle », mon amoureuse."
+    },
+    {
+      "id": 98,
+      "category": "passions_univers",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "taquin_moqueur",
+      "tags": [
+        "lecture",
+        "tete-de-noeud"
+      ],
+      "text": "Ferme ton livre deux minutes, tête de nœud, et viens faire un bisou à ton Blondinours, La chérie !"
+    },
+    {
+      "id": 99,
+      "category": "passions_univers",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "voyages",
+        "mediterranee",
+        "cap-dagde"
+      ],
+      "text": "Du Cap d'Agde en juillet 2020 à la Méditerranée en juin 2025, chaque voyage avec toi a agrandi mon cœur, Ma princesse."
+    },
+    {
+      "id": 100,
+      "category": "passions_univers",
+      "trigger": {
+        "type": "random"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "conclusion",
+        "toujours",
+        "ma-cherie"
+      ],
+      "text": "Pour tout ce qu'on est, pour tout ce qu'on aime et pour tout ce qu'on va encore vivre : je t'aime de tout mon cœur, ma chérie."
+    }
+  ]
+}
