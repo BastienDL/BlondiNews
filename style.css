@@ -1119,3 +1119,79 @@ textarea {
 }
 
 .muted, .loading { color: var(--muted); font-size: 0.9rem; }
+
+
+/* Brief Editor Cards (V1.1.0) */
+.brief-editor-card {
+  background: rgba(11, 17, 32, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 14px;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.brief-editor-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.brief-editor-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.brief-editor-sub {
+  font-size: 0.71rem;
+  color: var(--muted);
+  margin-top: 0.1rem;
+}
+
+.brief-love-inline {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.switch.switch-sm {
+  width: 42px;
+  height: 24px;
+}
+.switch.switch-sm .slider::before {
+  height: 18px;
+  width: 18px;
+}
+.switch.switch-sm input:checked + .slider::before {
+  transform: translateX(18px);
+}
+
+.brief-textarea {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  min-height: 120px;
+  background: #0b1120;
+  color: #e2e8f0;
+  border: 1px solid rgba(56, 189, 248, 0.2);
+}
+
+.brief-editor-actions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.35rem;
+}
+
+.brief-editor-actions .btn-mini {
+  padding: 0.32rem 0.3rem;
+  font-size: 0.73rem;
+  text-align: center;
+}
+
+.btn-mini.primary-mini {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: rgba(56, 189, 248, 0.5);
+  color: #e0f2fe;
+}

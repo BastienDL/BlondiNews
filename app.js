@@ -1,13 +1,14 @@
-// BlondiNews - V1.0.0
-const APP_VERSION = 'V1.0.0';
+// BlondiNews - V1.1.0
+const APP_VERSION = 'V1.1.0';
 const NOTE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 jours
 const GIST_FILENAME = 'notes.json';
 const GIST_STATUS_FILENAME = 'status.json';
+const GIST_BRIEFS_FILENAME = 'briefs.json';
 const GCAL_SCOPE = 'https://www.googleapis.com/auth/calendar.readonly';
 const GCAL_TOKEN_KEY = 'blondinews_gcal_token';
 const GCAL_CACHE_KEY = 'blondinews_gcal_cache';
-const COCKPIT_COLLAPSED_KEY = 'blondinews_cockpit_collapsed';
 const BLONDI_STATUS_KEY = 'blondinews_blondi_status';
+const BRIEFS_STATE_KEY = 'blondinews_briefs_v110';
 
 const STATUS_PRESETS = [
   '🏢 Au boulot',
@@ -17,7 +18,8 @@ const STATUS_PRESETS = [
   '🚗 En déplacement',
   '🔴🔵 Mode PSG',
   '🏠 Sur le chemin du retour',
-  '❤️ Dispo pour toi'
+  '❤️ Dispo pour toi',
+  '🛏️ Je dors'
 ];
 
 // Utilitaires d'affichage
@@ -66,7 +68,23 @@ document.getElementById('toast-action').addEventListener('click', () => {
   toastActionHandler = null;
 });
 
-// 0. Cockpit HUD : Horloge live + Compte à rebours prochain moment clé + Repliable
+function getDateKeyForDate(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function getTodayDateKey() {
+  return getDateKeyForDate(new Date());
+}
+
+function getTomorrowDate(baseDate = new Date()) {
+  const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate());
+  d.setDate(d.getDate() + 1);
+  return d;
+}
+
+// 0. Cockpit HUD : toujours initialisé déplié au lancement
+let cockpitCollapsed = false;
+
 function updateHudClock() {
   const clockEl = document.getElementById('hud-clock');
   if (!clockEl) return;
@@ -101,8 +119,7 @@ function updateNextMilestoneCountdown() {
 function applyCockpitState() {
   const bodyEl = document.getElementById('cockpit-body');
   const btnEl = document.getElementById('toggle-cockpit-btn');
-  const collapsed = localStorage.getItem(COCKPIT_COLLAPSED_KEY) === '1';
-  if (collapsed) {
+  if (cockpitCollapsed) {
     hideEl(bodyEl);
     if (btnEl) btnEl.textContent = 'Afficher';
   } else {
@@ -112,15 +129,15 @@ function applyCockpitState() {
 }
 
 document.getElementById('toggle-cockpit-btn').addEventListener('click', () => {
-  const isNowCollapsed = localStorage.getItem(COCKPIT_COLLAPSED_KEY) === '1' ? '0' : '1';
-  localStorage.setItem(COCKPIT_COLLAPSED_KEY, isNowCollapsed);
+  cockpitCollapsed = !cockpitCollapsed;
   applyCockpitState();
 });
 
-// 0b. Statut rapide « Où est Blondi ? » (synchronisé avec le Gist privé)
+// 0b. Statut rapide « Où est Blondi ? » (inclut 🛏️ Je dors en auto la nuit)
 function getDefaultRoutineStatus(nowDate = new Date()) {
-  const day = nowDate.getDay(); // 0=dim, 1=lun, 2=mar, 3=mer, 4=jeu, 5=ven, 6=sam
+  const day = nowDate.getDay();
   const hour = nowDate.getHours();
+  if (hour >= 23 || hour < 7) return '🛏️ Je dors';
   if (day === 2 && hour >= 11 && hour <= 14) return '⚽ Au soccer';
   if (day === 3 || day === 5) return '💻 En télétravail';
   if (day === 0 || day === 6) return '❤️ Dispo pour toi';
@@ -185,7 +202,7 @@ function renderBlondiStatus() {
 // 1. Enregistrement du Service Worker
 let swRegistration = null;
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=1.0.0').then((reg) => {
+  navigator.serviceWorker.register('./sw.js?v=1.1.0').then((reg) => {
     swRegistration = reg;
     updatePushUI();
   });
@@ -199,7 +216,6 @@ const DEFAULT_CONFIG = {
   lon: 1.9093,
   notifEnabled: true,
   notifTime: '07:00',
-  notifIncludeLove: true,
   vapidPublicKey: '',
   gistToken: '',
   gistId: '',
@@ -233,7 +249,6 @@ function saveConfig(partial) {
     lon: Number.isFinite(parseFloat(next.lon)) ? parseFloat(next.lon) : DEFAULT_CONFIG.lon,
     notifEnabled: Boolean(next.notifEnabled),
     notifTime: isValidTimeFormat(next.notifTime) ? next.notifTime : DEFAULT_CONFIG.notifTime,
-    notifIncludeLove: next.notifIncludeLove !== undefined ? Boolean(next.notifIncludeLove) : true,
     vapidPublicKey: (next.vapidPublicKey || '').trim(),
     gistToken: (next.gistToken || '').trim(),
     gistId: (next.gistId || '').trim(),
@@ -265,7 +280,6 @@ function applyConfig() {
   if (dockCustomLabel) dockCustomLabel.textContent = cfg.customDockLabel;
 
   document.getElementById('edit-notif-enabled').checked = cfg.notifEnabled;
-  document.getElementById('edit-notif-include-love').checked = cfg.notifIncludeLove !== false;
   document.getElementById('edit-notif-time').value = cfg.notifTime;
   document.getElementById('edit-vapid-key').value = cfg.vapidPublicKey;
 
@@ -299,7 +313,7 @@ function applyConfig() {
 
   updateNotificationPermissionBadge();
   updateGistStatusUI();
-  updateNotifPreviewBox();
+  renderBriefEditors();
 }
 
 // 3. Bouton d'installation PWA
@@ -366,7 +380,7 @@ function switchAdminTab(tabName) {
       else hideEl(panel);
     }
   });
-  if (tabName === 'notifs') updateNotifPreviewBox();
+  if (tabName === 'notifs') renderBriefEditors();
 }
 
 ['notes', 'notifs', 'app'].forEach((name) => {
@@ -428,7 +442,7 @@ document.getElementById('save-config-btn').addEventListener('click', () => {
   showToast('Paramètres enregistrés ✓');
 });
 
-// 5. Système de Gestion des Notes + Synchro Gist privé (notes.json + status.json)
+// 5. Système de Gestion des Notes + Synchro Gist privé (notes.json + status.json + briefs.json)
 let notes = [];
 let editingNoteId = null;
 
@@ -468,7 +482,7 @@ function loadLocalNotes() {
 
 function saveLocalNotes() {
   localStorage.setItem('blondinews_notes', JSON.stringify(notes));
-  updateNotifPreviewBox();
+  renderBriefEditors();
 }
 
 function updateGistStatusUI(customLabel = null) {
@@ -520,6 +534,19 @@ async function syncFromGist() {
       } catch {}
     }
 
+    const briefsFile = data.files && data.files[GIST_BRIEFS_FILENAME];
+    if (briefsFile && briefsFile.content) {
+      try {
+        const remoteBriefs = JSON.parse(briefsFile.content);
+        if (remoteBriefs && typeof remoteBriefs === 'object') {
+          briefsState = { ...briefsState, ...remoteBriefs };
+          pruneOldBriefsState();
+          saveBriefsState();
+          renderBriefEditors();
+        }
+      } catch {}
+    }
+
     updateGistStatusUI('☁️ Synchronisé avec Gist');
     return true;
   } catch {
@@ -533,11 +560,12 @@ async function pushGistState() {
   if (!cfg.gistToken) return false;
 
   const payload = {
-    description: 'BlondiNews - Sauvegarde privée (notes.json + status.json)',
+    description: 'BlondiNews - Sauvegarde privée (notes.json + status.json + briefs.json)',
     public: false,
     files: {
       [GIST_FILENAME]: { content: JSON.stringify(notes, null, 2) },
-      [GIST_STATUS_FILENAME]: { content: JSON.stringify(blondiStatus, null, 2) }
+      [GIST_STATUS_FILENAME]: { content: JSON.stringify(blondiStatus, null, 2) },
+      [GIST_BRIEFS_FILENAME]: { content: JSON.stringify(briefsState, null, 2) }
     }
   };
 
@@ -769,11 +797,6 @@ document.getElementById('disconnect-gist-btn').addEventListener('click', () => {
 let gcalTokenClient = null;
 let latestCalendarLines = [];
 
-function getTodayDateKey() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-}
-
 function getStoredGcalToken() {
   try {
     const raw = JSON.parse(localStorage.getItem(GCAL_TOKEN_KEY) || 'null');
@@ -873,7 +896,7 @@ function renderCalendarEvents(events, fromCache = false, cachedAt = null) {
   const container = document.getElementById('calendar-content');
   container.innerHTML = '';
   latestCalendarLines = buildCalendarNotificationLines(events);
-  updateNotifPreviewBox();
+  renderBriefEditors();
 
   if (!events || events.length === 0) {
     const empty = document.createElement('p');
@@ -1068,13 +1091,36 @@ document.getElementById('gcal-refresh-btn').addEventListener('click', () => {
   }
 });
 
-// 6b. Mot doux quotidien (adaptatif + contextuel + tirage sans doublon + reroll)
-const LOVE_DAILY_KEY = 'blondinews_daily_love_v1';
-const LOVE_CYCLE_KEY = 'blondinews_love_cycle_v1';
+// 6b. Mot doux quotidien & gestion unitaire des briefs (Aujourd'hui & Demain)
+// Correctif V1.1.0 : les phrases à date/fête fixe ne sortent JAMAIS en dehors de leur fenêtre !
+const LOVE_CYCLE_KEY = 'blondinews_love_cycle_v110';
 let lovePhrasesPool = [];
-let latestLoveLine = '';
-let isRainyToday = false;
-let isPsgMatchToday = false;
+let briefsState = {}; // { 'YYYY-MM-DD': { includeLove: true, phraseId: number, customText: string|null } }
+let latestWeatherLines = ['', '']; // [0]=Aujourd'hui, [1]=Demain
+let isRainyByDay = [false, false];
+let cachedPsgMatches = [];
+
+function loadBriefsState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(BRIEFS_STATE_KEY) || '{}');
+    if (raw && typeof raw === 'object') return raw;
+  } catch {}
+  return {};
+}
+
+function pruneOldBriefsState() {
+  const todayKey = getTodayDateKey();
+  const tomorrowKey = getDateKeyForDate(getTomorrowDate());
+  const keep = new Set([todayKey, tomorrowKey]);
+  Object.keys(briefsState).forEach((k) => {
+    if (!keep.has(k)) delete briefsState[k];
+  });
+}
+
+function saveBriefsState() {
+  pruneOldBriefsState();
+  localStorage.setItem(BRIEFS_STATE_KEY, JSON.stringify(briefsState));
+}
 
 function getEasterMonthDay(year) {
   const a = year % 19;
@@ -1103,31 +1149,39 @@ function dayDiffFromTarget(nowDate, targetMonth, targetDay) {
   return Math.round((target - startToday) / (24 * 60 * 60 * 1000));
 }
 
-function doesPhraseMatchDate(phrase, nowDate = new Date()) {
+function isDateReservedPhrase(phrase) {
+  const t = phrase && phrase.trigger && phrase.trigger.type;
+  return t === 'date' || t === 'holiday';
+}
+
+function doesPhraseMatchDate(phrase, targetDate = new Date()) {
   const trig = phrase && phrase.trigger;
   if (!trig || typeof trig !== 'object') return false;
   const win = Number.isFinite(Number(trig.windowDaysBefore)) ? Number(trig.windowDaysBefore) : 0;
 
   if (trig.type === 'date' && trig.month && trig.day) {
-    const diff = dayDiffFromTarget(nowDate, Number(trig.month), Number(trig.day));
+    const diff = dayDiffFromTarget(targetDate, Number(trig.month), Number(trig.day));
     return diff >= 0 && diff <= win;
   }
   if (trig.type === 'holiday' && trig.name === 'paques') {
-    const easter = getEasterMonthDay(nowDate.getFullYear());
-    const diff = dayDiffFromTarget(nowDate, easter.month, easter.day);
+    const easter = getEasterMonthDay(targetDate.getFullYear());
+    const diff = dayDiffFromTarget(targetDate, easter.month, easter.day);
     return diff >= 0 && diff <= win;
   }
   return false;
 }
 
-function getActiveContexts(nowDate = new Date()) {
+function getActiveContextsForDay(dayIndex, targetDate = new Date()) {
   const ctx = [];
-  if (isPsgMatchToday) ctx.push('psg_match');
-  if (isRainyToday) ctx.push('rain');
-  const day = nowDate.getDay();
+  const psgLine = computePsgLineForDate(targetDate);
+  if (psgLine) ctx.push('psg_match');
+  if (isRainyByDay[dayIndex]) ctx.push('rain');
+  const day = targetDate.getDay();
   if (day === 2) ctx.push('soccer_tuesday');
   if (day === 3 || day === 5) ctx.push('teletravail');
-  if (blondiStatus && blondiStatus.label && blondiStatus.label.includes('muscu')) ctx.push('muscu');
+  if (dayIndex === 0 && blondiStatus && blondiStatus.label && blondiStatus.label.includes('muscu')) {
+    ctx.push('muscu');
+  }
   return ctx;
 }
 
@@ -1153,122 +1207,111 @@ function resolveAdaptivePhraseText(rawText, nowDate = new Date()) {
     .replace(/\{couple_years\}/g, String(coupleYears));
 }
 
-function pickDailyLovePhrase(phrases, nowDate = new Date(), forceNew = false) {
-  if (!Array.isArray(phrases) || phrases.length === 0) return null;
-  const dateKey = getTodayDateKey();
+function pickRandomFromCycle(phrases, excludeId = null) {
+  // Exclut STRICTEMENT les phrases réservées aux dates/fêtes clés du tirage aléatoire !
+  const eligible = phrases.filter((p) => !isDateReservedPhrase(p) && p.trigger && p.trigger.type === 'random');
+  if (eligible.length === 0) return phrases[0] || null;
 
-  if (!forceNew) {
-    try {
-      const storedDay = JSON.parse(localStorage.getItem(LOVE_DAILY_KEY) || 'null');
-      if (storedDay && storedDay.dateKey === dateKey && storedDay.phrase && storedDay.phrase.text) {
-        return storedDay.phrase;
-      }
-    } catch {}
-  }
-
-  let chosen = null;
-  const dateMatches = phrases.filter((p) => doesPhraseMatchDate(p, nowDate));
-  const activeContexts = getActiveContexts(nowDate);
-  const ctxMatches = phrases.filter((p) => p.trigger && p.trigger.type === 'context' && activeContexts.includes(p.trigger.context));
-
-  if (!forceNew && dateMatches.length > 0) {
-    chosen = dateMatches[Math.floor(Math.random() * dateMatches.length)];
-  } else if (!forceNew && ctxMatches.length > 0 && Math.random() < 0.45) {
-    chosen = ctxMatches[Math.floor(Math.random() * ctxMatches.length)];
-  } else {
-    let remainingIds = [];
-    try {
-      const cycleState = JSON.parse(localStorage.getItem(LOVE_CYCLE_KEY) || 'null');
-      if (cycleState && Array.isArray(cycleState.remainingIds) && cycleState.remainingIds.length > 0) {
-        remainingIds = cycleState.remainingIds.filter((id) => phrases.some((p) => p.id === id));
-      }
-    } catch {}
-
-    if (remainingIds.length === 0) {
-      remainingIds = phrases.map((p) => p.id);
+  let remainingIds = [];
+  try {
+    const cycleState = JSON.parse(localStorage.getItem(LOVE_CYCLE_KEY) || 'null');
+    if (cycleState && Array.isArray(cycleState.remainingIds)) {
+      remainingIds = cycleState.remainingIds.filter((id) => eligible.some((p) => p.id === id));
     }
+  } catch {}
 
-    const randIdx = Math.floor(Math.random() * remainingIds.length);
-    const pickedId = remainingIds[randIdx];
-    remainingIds.splice(randIdx, 1);
-
-    chosen = phrases.find((p) => p.id === pickedId) || phrases[0];
-    localStorage.setItem(LOVE_CYCLE_KEY, JSON.stringify({ remainingIds }));
+  if (remainingIds.length === 0) {
+    remainingIds = eligible.map((p) => p.id);
   }
 
-  localStorage.setItem(LOVE_DAILY_KEY, JSON.stringify({ dateKey, phrase: chosen }));
-  return chosen;
+  let candidates = remainingIds.filter((id) => id !== excludeId);
+  if (candidates.length === 0) candidates = remainingIds;
+
+  const pickedId = candidates[Math.floor(Math.random() * candidates.length)];
+  const nextRemaining = remainingIds.filter((id) => id !== pickedId);
+  localStorage.setItem(LOVE_CYCLE_KEY, JSON.stringify({ remainingIds: nextRemaining }));
+
+  return eligible.find((p) => p.id === pickedId) || eligible[0];
 }
 
-function renderLovePhrase(phrase) {
+function ensureBriefEntryForDay(dayIndex, forceNewPhrase = false) {
+  const baseDate = dayIndex === 0 ? new Date() : getTomorrowDate();
+  const dateKey = getDateKeyForDate(baseDate);
+  const existing = briefsState[dateKey] || { includeLove: true, phraseId: null, customText: null };
+
+  if (lovePhrasesPool.length > 0 && (forceNewPhrase || !existing.phraseId || !lovePhrasesPool.some((p) => p.id === existing.phraseId))) {
+    let chosen = null;
+    if (!forceNewPhrase) {
+      const dateMatches = lovePhrasesPool.filter((p) => doesPhraseMatchDate(p, baseDate));
+      const activeCtx = getActiveContextsForDay(dayIndex, baseDate);
+      const ctxMatches = lovePhrasesPool.filter((p) => p.trigger && p.trigger.type === 'context' && activeCtx.includes(p.trigger.context));
+      if (dateMatches.length > 0) {
+        chosen = dateMatches[Math.floor(Math.random() * dateMatches.length)];
+      } else if (ctxMatches.length > 0 && Math.random() < 0.45) {
+        chosen = ctxMatches[Math.floor(Math.random() * ctxMatches.length)];
+      }
+    }
+    if (!chosen) {
+      chosen = pickRandomFromCycle(lovePhrasesPool, existing.phraseId);
+    }
+    if (chosen) existing.phraseId = chosen.id;
+  }
+
+  briefsState[dateKey] = existing;
+  saveBriefsState();
+  return { dateKey, targetDate: baseDate, entry: existing };
+}
+
+function getPhraseById(id) {
+  return lovePhrasesPool.find((p) => p.id === id) || null;
+}
+
+function renderTodayLoveCard() {
+  const { targetDate, entry } = ensureBriefEntryForDay(0, false);
+  const phrase = getPhraseById(entry.phraseId);
   const textEl = document.getElementById('love-quote-text');
   const badgeEl = document.getElementById('love-badge');
-  const cfg = getConfig();
-  if (!phrase || !phrase.text) {
-    latestLoveLine = '';
-    return;
-  }
-  const adaptedText = resolveAdaptivePhraseText(phrase.text, new Date());
-  if (textEl) textEl.textContent = `« ${adaptedText} »`;
+  if (!phrase || !phrase.text) return;
+
+  const adapted = resolveAdaptivePhraseText(phrase.text, targetDate);
+  if (textEl) textEl.textContent = `« ${adapted} »`;
   if (badgeEl) {
-    const isSpecial = phrase.trigger && (phrase.trigger.type === 'date' || phrase.trigger.type === 'holiday');
+    const isSpecial = isDateReservedPhrase(phrase);
     const isContext = phrase.trigger && phrase.trigger.type === 'context';
-    const notifFlag = cfg.notifIncludeLove === false ? ' • Off notif' : '';
+    const notifFlag = entry.includeLove === false ? ' • Off notif' : '';
     badgeEl.textContent = (isSpecial ? '✨ Moment clé' : (isContext ? '⚡ Contextuel' : '💌 Mot doux')) + notifFlag;
   }
-  latestLoveLine = `💌 ${adaptedText}`;
-  updateNotifPreviewBox();
 }
 
 async function loadDailyLovePhrase() {
   try {
-    const res = await fetch('./data/phrases.json?v=1.0.0');
+    const res = await fetch('./data/phrases.json?v=1.1.0');
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     if (data && Array.isArray(data.phrases) && data.phrases.length > 0) {
       lovePhrasesPool = data.phrases;
-      const phrase = pickDailyLovePhrase(lovePhrasesPool, new Date(), false);
-      renderLovePhrase(phrase);
+      ensureBriefEntryForDay(0, false);
+      ensureBriefEntryForDay(1, false);
+      renderTodayLoveCard();
+      renderBriefEditors();
     }
   } catch {
     const textEl = document.getElementById('love-quote-text');
     if (textEl && textEl.textContent === 'Chargement de ton mot doux...') {
       textEl.textContent = '« Où que je sois aujourd’hui, ma chérie, tu restes ma plus belle pensée. »';
-      latestLoveLine = '💌 Où que je sois aujourd’hui, ma chérie, tu restes ma plus belle pensée.';
     }
   }
 }
 
-document.getElementById('reroll-love-btn').addEventListener('click', () => {
-  if (!lovePhrasesPool || lovePhrasesPool.length === 0) {
-    showToast('Phrases en cours de chargement...');
-    return;
-  }
-  const nextPhrase = pickDailyLovePhrase(lovePhrasesPool, new Date(), true);
-  renderLovePhrase(nextPhrase);
-  showToast('Nouvelle phrase du jour tirée 🎲');
-});
+// 7. Notifications matinales aérées (saut d'une ligne entre chaque bloc : 
 
-document.getElementById('copy-brief-btn').addEventListener('click', async () => {
-  const text = buildMorningBriefBody(Date.now());
-  try {
-    await navigator.clipboard.writeText(text);
-    showToast('Brief copié dans le presse-papiers ✓');
-  } catch {
-    showToast('Copie automatique indisponible');
-  }
-});
-
-// 7. Notifications matinales multi-lignes :
-// Ordre strict : 1) Notes -> 2) Agenda -> 3) PSG (< 48h, horaire + compétition, LDC mis en valeur) -> 4) Météo -> 5) Mot doux (si ON)
-let latestWeatherLine = '';
-let latestPsgLine = '';
+)
 let currentSubscriptionJson = '';
 
-function isMatchWithin48Hours(utcDateStr, nowMs = Date.now()) {
+function isMatchWithin48Hours(utcDateStr, refMs = Date.now()) {
   const matchTime = new Date(utcDateStr).getTime();
   if (Number.isNaN(matchTime)) return false;
-  const diffMs = matchTime - nowMs;
+  const diffMs = matchTime - refMs;
   const max48hMs = 48 * 60 * 60 * 1000;
   return diffMs > 0 && diffMs <= max48hMs;
 }
@@ -1278,18 +1321,19 @@ function getCompetitionShortLabel(comp) {
   const name = (comp && comp.name ? String(comp.name) : '').toLowerCase();
 
   if (code === 'CL' || code === 'UCL' || name.includes('champions league') || name.includes('ligue des champions')) {
-    return { label: 'LDC', isChampionsLeague: true };
+    return { label: 'LDC', notifLabel: '𝗟𝗗𝗖', isChampionsLeague: true };
   }
   if (code === 'FL1' || code === 'L1' || name.includes('ligue 1')) {
-    return { label: 'L1', isChampionsLeague: false };
+    return { label: 'L1', notifLabel: 'L1', isChampionsLeague: false };
   }
   if (code === 'DFB' || code === 'CDF' || code === 'CUP' || name.includes('coupe de france')) {
-    return { label: 'CDF', isChampionsLeague: false };
+    return { label: 'CDF', notifLabel: 'CDF', isChampionsLeague: false };
   }
   if (code === 'EL' || name.includes('europa league')) {
-    return { label: 'LE', isChampionsLeague: false };
+    return { label: 'LE', notifLabel: 'LE', isChampionsLeague: false };
   }
-  return { label: code || (comp && comp.name) || 'MATCH', isChampionsLeague: false };
+  const fallback = code || (comp && comp.name) || 'MATCH';
+  return { label: fallback, notifLabel: fallback, isChampionsLeague: false };
 }
 
 function escapeHtmlAttr(str) {
@@ -1311,152 +1355,201 @@ function renderTeamLogoHtml(team) {
   return `<span class="team-logo-fallback">${initials}</span>`;
 }
 
-function formatPsgMatchNotificationLine(match, nowMs = Date.now()) {
-  if (!match || !match.utcDate || !isMatchWithin48Hours(match.utcDate, nowMs)) {
+function formatPsgMatchNotificationLine(match, refDate = new Date()) {
+  const refMs = refDate.getTime();
+  if (!match || !match.utcDate || !isMatchWithin48Hours(match.utcDate, refMs)) {
     return '';
   }
   const matchDate = new Date(match.utcDate);
-  const now = new Date(nowMs);
+  const sameDay =
+    matchDate.getFullYear() === refDate.getFullYear() &&
+    matchDate.getMonth() === refDate.getMonth() &&
+    matchDate.getDate() === refDate.getDate();
 
-  const sameCalendarDay =
-    matchDate.getFullYear() === now.getFullYear() &&
-    matchDate.getMonth() === now.getMonth() &&
-    matchDate.getDate() === now.getDate();
-
-  const tomorrow = new Date(now);
-  tomorrow.setDate(now.getDate() + 1);
+  const nextDay = new Date(refDate);
+  nextDay.setDate(refDate.getDate() + 1);
   const isTomorrow =
-    matchDate.getFullYear() === tomorrow.getFullYear() &&
-    matchDate.getMonth() === tomorrow.getMonth() &&
-    matchDate.getDate() === tomorrow.getDate();
+    matchDate.getFullYear() === nextDay.getFullYear() &&
+    matchDate.getMonth() === nextDay.getMonth() &&
+    matchDate.getDate() === nextDay.getDate();
 
-  const dayLabel = sameCalendarDay ? "Aujourd'hui" : (isTomorrow ? 'Demain' : matchDate.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }));
+  const dayLabel = sameDay ? "Aujourd'hui" : (isTomorrow ? 'Demain' : matchDate.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }));
   const heureStr = matchDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   const home = (match.homeTeam && (match.homeTeam.shortName || match.homeTeam.name)) || 'PSG';
   const away = (match.awayTeam && (match.awayTeam.shortName || match.awayTeam.name)) || 'Adversaire';
   const compInfo = getCompetitionShortLabel(match.competition);
-  const compPart = compInfo.isChampionsLeague ? `⭐ **${compInfo.label}**` : compInfo.label;
+  const compPart = compInfo.isChampionsLeague ? `⭐ ${compInfo.notifLabel}` : compInfo.notifLabel;
 
   return `⚽ PSG • ${compPart} (${dayLabel} à ${heureStr}) : ${home} vs ${away}`;
 }
 
-function buildMorningBriefLines(nowMs = Date.now()) {
-  const lines = [];
-
-  // 1. Notes (si existantes)
-  const sortedNotes = sortNotes(notes);
-  if (sortedNotes.length > 0) {
-    sortedNotes.slice(0, 3).forEach((n) => {
-      const clean = n.text.replace(/\s+/g, ' ').trim();
-      const shortText = clean.length > 65 ? clean.slice(0, 62) + '...' : clean;
-      lines.push(`📝 ${shortText}`);
-    });
-    if (sortedNotes.length > 3) {
-      lines.push(`📝 +${sortedNotes.length - 3} autre(s) note(s)`);
-    }
-  }
-
-  // 2. Agenda du jour
-  if (latestCalendarLines && latestCalendarLines.length > 0) {
-    lines.push(...latestCalendarLines);
-  }
-
-  // 3. PSG (uniquement si < 48h / J ou J+1, avec horaire précis et compétition)
-  if (latestPsgLine) {
-    lines.push(latestPsgLine);
-  }
-
-  // 4. Météo
-  if (latestWeatherLine) {
-    lines.push(latestWeatherLine);
-  }
-
-  // 5. Mot doux quotidien pour elle (si activé dans les notifs)
-  const cfg = getConfig();
-  if (cfg.notifIncludeLove !== false && latestLoveLine) {
-    lines.push(latestLoveLine);
-  }
-
-  return lines.length > 0 ? lines : ['☀️ Brief matinal BlondiNews prêt.'];
+function computePsgLineForDate(refDate) {
+  if (!cachedPsgMatches || cachedPsgMatches.length === 0) return '';
+  const refMs = refDate.getTime();
+  const match = cachedPsgMatches.find((m) => isMatchWithin48Hours(m.utcDate, refMs));
+  return match ? formatPsgMatchNotificationLine(match, refDate) : '';
 }
 
-function buildMorningBriefBody(nowMs = Date.now()) {
-  return buildMorningBriefLines(nowMs).join('\n');
-}
-
-function getNextMorningTriggerDates(nowDate = new Date()) {
+function buildAutoBriefBodyForDay(dayIndex) {
   const cfg = getConfig();
   const [hh, mm] = (cfg.notifTime || '07:00').split(':').map(Number);
-  const first = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate(), hh || 7, mm || 0, 0, 0);
-  if (first.getTime() <= nowDate.getTime()) {
-    first.setDate(first.getDate() + 1);
-  }
-  const second = new Date(first.getTime());
-  second.setDate(second.getDate() + 1);
-  return [first, second];
-}
+  const { targetDate, entry } = ensureBriefEntryForDay(dayIndex, false);
+  const refDate = dayIndex === 0
+    ? new Date()
+    : new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), hh || 7, mm || 0, 0, 0);
 
-function buildUpcomingBriefTextForDate(targetDate) {
-  const lines = [];
+  const blocks = [];
+
+  // 1. Notes actives (si existantes)
   const sortedNotes = sortNotes(notes);
   if (sortedNotes.length > 0) {
-    sortedNotes.slice(0, 3).forEach((n) => {
+    const noteLines = sortedNotes.slice(0, 3).map((n) => {
       const clean = n.text.replace(/\s+/g, ' ').trim();
       const shortText = clean.length > 65 ? clean.slice(0, 62) + '...' : clean;
-      lines.push(`📝 ${shortText}`);
+      return `📝 ${shortText}`;
     });
+    if (sortedNotes.length > 3) {
+      noteLines.push(`📝 +${sortedNotes.length - 3} autre(s) note(s)`);
+    }
+    blocks.push(noteLines.join('\n'));
   }
-  if (latestCalendarLines && latestCalendarLines.length > 0) {
-    lines.push(...latestCalendarLines);
+
+  // 2. Agenda du jour (uniquement pour aujourd'hui, l'API charge le jour J)
+  if (dayIndex === 0 && latestCalendarLines && latestCalendarLines.length > 0) {
+    blocks.push(latestCalendarLines.join('\n'));
   }
-  if (latestPsgLine) {
-    lines.push(latestPsgLine);
+
+  // 3. PSG (< 48h par rapport au jour du brief)
+  const psgLine = computePsgLineForDate(refDate);
+  if (psgLine) {
+    blocks.push(psgLine);
   }
-  if (latestWeatherLine) {
-    lines.push(latestWeatherLine);
+
+  // 4. Météo du jour concerné (J pour aujourd'hui, J+1 pour demain)
+  const weatherLine = latestWeatherLines[dayIndex] || latestWeatherLines[0];
+  if (weatherLine) {
+    blocks.push(weatherLine);
   }
-  const cfg = getConfig();
-  if (cfg.notifIncludeLove !== false && lovePhrasesPool && lovePhrasesPool.length > 0) {
-    const matched = lovePhrasesPool.filter((p) => doesPhraseMatchDate(p, targetDate));
-    const chosen = matched.length > 0
-      ? matched[0]
-      : lovePhrasesPool[Math.floor(targetDate.getTime() / 86400000) % lovePhrasesPool.length];
-    if (chosen && chosen.text) {
-      lines.push(`💌 ${resolveAdaptivePhraseText(chosen.text, targetDate)}`);
+
+  // 5. Mot doux (si switch ON sur ce brief précis)
+  if (entry.includeLove !== false && entry.phraseId) {
+    const phrase = getPhraseById(entry.phraseId);
+    if (phrase && phrase.text) {
+      blocks.push(`💌 ${resolveAdaptivePhraseText(phrase.text, targetDate)}`);
     }
   }
-  return lines.length > 0 ? lines.join('\n') : '☀️ Brief matinal BlondiNews prêt.';
+
+  // Saut d'une ligne entre chaque bloc d'information pour une notif aérée
+  return blocks.length > 0 ? blocks.join('\n\n') : '☀️ Brief matinal BlondiNews prêt.';
 }
 
-function updateNotifPreviewBox() {
-  const previewEl = document.getElementById('notif-preview-box');
-  if (previewEl) {
-    previewEl.textContent = buildMorningBriefLines(Date.now()).join('\n');
+function getEffectiveBriefBodyForDay(dayIndex) {
+  const { entry } = ensureBriefEntryForDay(dayIndex, false);
+  if (entry.customText && entry.customText.trim().length > 0) {
+    return entry.customText.trim();
   }
+  return buildAutoBriefBodyForDay(dayIndex);
+}
 
-  const upcomingListEl = document.getElementById('upcoming-notifs-list');
-  if (!upcomingListEl) return;
+function renderBriefEditors() {
+  const cfg = getConfig();
+  [
+    { idx: 0, slot: 'today', labelPrefix: "Aujourd'hui" },
+    { idx: 1, slot: 'tomorrow', labelPrefix: 'Demain' }
+  ].forEach(({ idx, slot, labelPrefix }) => {
+    const { targetDate, entry } = ensureBriefEntryForDay(idx, false);
+    const titleEl = document.getElementById(`brief-title-${slot}`);
+    const stateEl = document.getElementById(`brief-state-${slot}`);
+    const loveToggle = document.getElementById(`brief-love-${slot}`);
+    const textArea = document.getElementById(`brief-text-${slot}`);
 
-  const upcomingDates = getNextMorningTriggerDates(new Date());
-  upcomingListEl.innerHTML = '';
-  upcomingDates.forEach((dt, idx) => {
-    const card = document.createElement('div');
-    card.className = 'upcoming-notif-card';
-
-    const label = document.createElement('div');
-    label.className = 'upcoming-notif-slot';
-    const dayStr = dt.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
-    const timeStr = dt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-    label.textContent = `Notif #${idx + 1} • ${dayStr} à ${timeStr}`;
-
-    const pre = document.createElement('pre');
-    pre.textContent = buildUpcomingBriefTextForDate(dt);
-
-    card.appendChild(label);
-    card.appendChild(pre);
-    upcomingListEl.appendChild(card);
+    if (titleEl) {
+      const dayStr = targetDate.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+      titleEl.textContent = `${labelPrefix} (${dayStr}) • ${cfg.notifTime}`;
+    }
+    if (stateEl) {
+      stateEl.textContent = entry.customText ? '✏️ Personnalisé à la main' : '⚡ Généré automatiquement';
+    }
+    if (loveToggle) {
+      loveToggle.checked = entry.includeLove !== false;
+    }
+    if (textArea && document.activeElement !== textArea) {
+      textArea.value = getEffectiveBriefBodyForDay(idx);
+    }
   });
 }
+
+function bindBriefEditorEvents(dayIndex, slot) {
+  const loveToggle = document.getElementById(`brief-love-${slot}`);
+  const textArea = document.getElementById(`brief-text-${slot}`);
+  const rerollBtn = document.getElementById(`brief-reroll-${slot}`);
+  const copyBtn = document.getElementById(`brief-copy-${slot}`);
+  const resetBtn = document.getElementById(`brief-reset-${slot}`);
+  const saveBtn = document.getElementById(`brief-save-${slot}`);
+
+  loveToggle.addEventListener('change', async (e) => {
+    const { dateKey, entry } = ensureBriefEntryForDay(dayIndex, false);
+    entry.includeLove = e.target.checked;
+    entry.customText = null;
+    briefsState[dateKey] = entry;
+    saveBriefsState();
+    if (dayIndex === 0) renderTodayLoveCard();
+    renderBriefEditors();
+    showToast(entry.includeLove ? 'Mot doux activé pour ce brief ✓' : 'Mot doux retiré de ce brief');
+    await pushGistState();
+  });
+
+  rerollBtn.addEventListener('click', async () => {
+    if (!lovePhrasesPool || lovePhrasesPool.length === 0) {
+      showToast('Phrases en cours de chargement...');
+      return;
+    }
+    const { dateKey, entry } = ensureBriefEntryForDay(dayIndex, true);
+    entry.includeLove = true;
+    entry.customText = null;
+    briefsState[dateKey] = entry;
+    saveBriefsState();
+    if (dayIndex === 0) renderTodayLoveCard();
+    renderBriefEditors();
+    showToast('Nouvelle phrase tirée 🎲');
+    await pushGistState();
+  });
+
+  copyBtn.addEventListener('click', async () => {
+    const text = textArea.value.trim() || getEffectiveBriefBodyForDay(dayIndex);
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('Brief copié ✓');
+    } catch {
+      showToast('Copie automatique indisponible');
+    }
+  });
+
+  resetBtn.addEventListener('click', async () => {
+    const { dateKey, entry } = ensureBriefEntryForDay(dayIndex, false);
+    entry.customText = null;
+    briefsState[dateKey] = entry;
+    saveBriefsState();
+    textArea.value = buildAutoBriefBodyForDay(dayIndex);
+    renderBriefEditors();
+    showToast('Brief réinitialisé en mode auto ↺');
+    await pushGistState();
+  });
+
+  saveBtn.addEventListener('click', async () => {
+    const { dateKey, entry } = ensureBriefEntryForDay(dayIndex, false);
+    const val = textArea.value.trim();
+    entry.customText = val.length > 0 ? val : null;
+    briefsState[dateKey] = entry;
+    saveBriefsState();
+    renderBriefEditors();
+    showToast('Brief enregistré 💾');
+    await pushGistState();
+  });
+}
+
+bindBriefEditorEvents(0, 'today');
+bindBriefEditorEvents(1, 'tomorrow');
 
 function updateNotificationPermissionBadge() {
   const badge = document.getElementById('notif-perm-badge');
@@ -1500,7 +1593,7 @@ async function sendLocalMorningNotification(isTest = false) {
 
   const cfg = getConfig();
   const title = isTest ? `${cfg.title} • Test brief (${cfg.notifTime})` : `${cfg.title} • Brief du matin`;
-  const body = buildMorningBriefBody(Date.now());
+  const body = getEffectiveBriefBodyForDay(0);
   const options = {
     body,
     icon: 'icons/icon-192.png',
@@ -1531,17 +1624,6 @@ document.getElementById('edit-notif-enabled').addEventListener('change', async (
   saveConfig({ notifEnabled: enabled });
   applyConfig();
   showToast(enabled ? 'Notifications activées ✓' : 'Notifications désactivées');
-});
-
-document.getElementById('edit-notif-include-love').addEventListener('change', (e) => {
-  const includeLove = e.target.checked;
-  saveConfig({ notifIncludeLove: includeLove });
-  applyConfig();
-  try {
-    const storedDay = JSON.parse(localStorage.getItem(LOVE_DAILY_KEY) || 'null');
-    if (storedDay && storedDay.phrase) renderLovePhrase(storedDay.phrase);
-  } catch {}
-  showToast(includeLove ? 'Mot doux inclus dans la notif ✓' : 'Mot doux retiré de la notif');
 });
 
 document.getElementById('save-notif-btn').addEventListener('click', async () => {
@@ -1644,7 +1726,7 @@ document.getElementById('current-date').textContent = new Date().toLocaleDateStr
   weekday: 'long', day: 'numeric', month: 'long'
 });
 
-// 9. Météo via Open-Meteo
+// 9. Météo via Open-Meteo (stocke J et J+1 séparément pour les 2 briefs)
 const WEATHER_CODES = {
   0: ['☀️', 'Ensoleillé'], 1: ['🌤️', 'Peu nuageux'], 2: ['⛅', 'Nuageux'],
   3: ['☁️', 'Couvert'], 45: ['🌫️', 'Brouillard'], 48: ['🌫️', 'Brouillard'],
@@ -1664,10 +1746,12 @@ async function loadWeather() {
     const { daily } = await res.json();
     const labels = ["Aujourd'hui", "Demain"];
 
-    const codeToday = daily.weathercode[0];
-    isRainyToday = [51, 61, 63, 65, 80, 95].includes(codeToday);
-    const [todayIcon, todayDesc] = WEATHER_CODES[codeToday] || ['🌡️', 'Variable'];
-    latestWeatherLine = `${todayIcon} Météo (${city}) : ${Math.round(daily.temperature_2m_min[0])}° / ${Math.round(daily.temperature_2m_max[0])}° • ${todayDesc}`;
+    [0, 1].forEach((i) => {
+      const code = daily.weathercode[i];
+      isRainyByDay[i] = [51, 61, 63, 65, 80, 95].includes(code);
+      const [icon, desc] = WEATHER_CODES[code] || ['🌡️', 'Variable'];
+      latestWeatherLines[i] = `${icon} Météo (${city}) : ${Math.round(daily.temperature_2m_min[i])}° / ${Math.round(daily.temperature_2m_max[i])}° • ${desc}`;
+    });
 
     container.innerHTML = `<div class="weather-grid">` + labels.map((label, i) => {
       const [icon, desc] = WEATHER_CODES[daily.weathercode[i]] || ['🌡️', 'Variable'];
@@ -1681,13 +1765,13 @@ async function loadWeather() {
           <div class="muted">${desc}</div>
         </div>`;
     }).join('') + `</div>`;
-    updateNotifPreviewBox();
+    renderBriefEditors();
   } catch {
     container.textContent = 'Impossible de charger la météo.';
   }
 }
 
-// 10. Calendrier PSG (3 prochains matchs toujours affichés + vrai logo PSG en fond + bouton Google Agenda)
+// 10. Calendrier PSG (3 prochains matchs + vrai logo PSG en fond + badge LDC propre sans astérisques)
 function formatGcalCompactUtc(d) {
   return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
 }
@@ -1710,8 +1794,7 @@ function buildGoogleCalendarMatchUrl(match) {
 async function loadPSG() {
   const container = document.getElementById('psg-content');
   const badge48h = document.getElementById('psg-48h-badge');
-  latestPsgLine = '';
-  isPsgMatchToday = false;
+  cachedPsgMatches = [];
   hideEl(badge48h);
   try {
     const res = await fetch('./data/psg.json?t=' + Date.now());
@@ -1724,9 +1807,9 @@ async function loadPSG() {
       .filter((m) => m && m.utcDate && (new Date(m.utcDate).getTime() + 3 * 3600 * 1000) >= nowMs)
       .sort((a, b) => new Date(a.utcDate).getTime() - new Date(b.utcDate).getTime());
 
-    const displayMatches = (futureOrCurrent.length > 0 ? futureOrCurrent : rawMatches).slice(0, 3);
+    cachedPsgMatches = futureOrCurrent.length > 0 ? futureOrCurrent : rawMatches;
+    const displayMatches = cachedPsgMatches.slice(0, 3);
 
-    // Met à jour dynamiquement le grand filigrane PSG si un crest PSG est présent dans psg.json
     const psgTeam = displayMatches
       .flatMap((m) => [m.homeTeam, m.awayTeam])
       .find((t) => t && (t.id === 524 || /paris|psg/i.test(t.name || t.shortName || '')) && t.crest);
@@ -1739,14 +1822,11 @@ async function loadPSG() {
         <div class="match-actions-row">
           <a class="gcal-add-btn" href="https://github.com/BastienDL/BlondiNews/actions" target="_blank" rel="noopener noreferrer">⚡ Lancer la synchro PSG sur GitHub</a>
         </div>`;
-      updateNotifPreviewBox();
+      renderBriefEditors();
       return;
     }
 
-    const upcoming48h = displayMatches.find((m) => isMatchWithin48Hours(m.utcDate, nowMs));
-    if (upcoming48h) {
-      latestPsgLine = formatPsgMatchNotificationLine(upcoming48h, nowMs);
-      isPsgMatchToday = true;
+    if (computePsgLineForDate(new Date())) {
       showEl(badge48h);
     }
 
@@ -1757,7 +1837,7 @@ async function loadPSG() {
       const homeName = escapeHtmlAttr((m.homeTeam && (m.homeTeam.shortName || m.homeTeam.name)) || 'Domicile');
       const awayName = escapeHtmlAttr((m.awayTeam && (m.awayTeam.shortName || m.awayTeam.name)) || 'Extérieur');
       const compInfo = getCompetitionShortLabel(m.competition);
-      const compText = compInfo.isChampionsLeague ? `⭐ **${escapeHtmlAttr(compInfo.label)}**` : escapeHtmlAttr(compInfo.label);
+      const compText = compInfo.isChampionsLeague ? `⭐ ${escapeHtmlAttr(compInfo.label)}` : escapeHtmlAttr(compInfo.label);
       const compClass = compInfo.isChampionsLeague ? 'match-comp ucl-badge' : 'match-comp';
       const gcalUrl = escapeHtmlAttr(buildGoogleCalendarMatchUrl(m));
       return `
@@ -1776,24 +1856,27 @@ async function loadPSG() {
           </div>
         </div>`;
     }).join('');
-    updateNotifPreviewBox();
+    renderBriefEditors();
   } catch {
     container.innerHTML = `<span class="muted">En attente de la synchronisation PSG.</span>
       <div class="match-actions-row">
         <a class="gcal-add-btn" href="https://github.com/BastienDL/BlondiNews/actions" target="_blank" rel="noopener noreferrer">⚡ Ouvrir GitHub Actions</a>
       </div>`;
-    updateNotifPreviewBox();
+    renderBriefEditors();
   }
 }
 
-// Initialisation garantie en mode Consultation
+// Initialisation garantie en mode Consultation + Cockpit déplié par défaut
 hideEl(adminPanel);
 hideEl(adminDot);
 hideEl(authModal);
 hideEl(authError);
 hideEl(installModal);
 
+briefsState = loadBriefsState();
+pruneOldBriefsState();
 blondiStatus = loadLocalStatus();
+cockpitCollapsed = false;
 applyCockpitState();
 updateHudClock();
 setInterval(updateHudClock, 30000);
@@ -1808,7 +1891,7 @@ renderNotes();
 
 Promise.all([loadWeather(), loadPSG(), syncFromGist(), loadGoogleCalendar()]).then(async () => {
   await loadDailyLovePhrase();
-  updateNotifPreviewBox();
+  renderBriefEditors();
   checkLocalMorningSchedule();
 });
 setInterval(checkLocalMorningSchedule, 60000);

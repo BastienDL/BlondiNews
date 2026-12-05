@@ -1,6 +1,10 @@
-# BlondiNews — Version 1.0.0
+# BlondiNews — Version 1.1.0
 
-Cockpit PWA personnel néon conçu pour Angélique & Bastien : statut en direct (« Où est Blondi ? »), mot doux quotidien adaptatif & contextuel, notes synchronisées sur Gist privé, Google Agenda du jour, météo d'Orléans, calendrier des 3 prochains matchs du PSG avec vrai écusson en fond, dock « Mes applis » et notifications matinales multi-lignes.
+Cockpit PWA personnel néon conçu pour Angélique & Bastien.
 
-## Conseil de mise à jour sur GitHub
-Lors du téléversement, évitez d'écraser `data/psg.json` si vous l'avez déjà synchronisé (sinon, relancez simplement *Mise à jour calendrier PSG* dans l'onglet **Actions**).
+## Nouveautés V1.1.0
+- **Cockpit HUD déplié par défaut** à l'ouverture de l'application.
+- **Statut « 🛏️ Je dors »** ajouté (avec suggestion automatique entre 23h et 7h).
+- **Édition unitaire des briefs (Aujourd'hui & Demain)** : switch 💌 Mot doux indépendant, tirage de phrase indépendant, édition manuelle du texte, copie et réinitialisation, synchronisés dans `briefs.json` sur Gist privé.
+- **Notifications aérées** : saut d'une ligne (`\n\n`) entre chaque bloc d'information.
+- **Correctifs** : exclusion stricte des phrases à date fixe hors de leur fenêtre, affichage propre `⭐ LDC` / `⭐ 𝗟𝗗𝗖` sans astérisques bruts, vraie météo de demain et recalcul PSG `< 48h` pour le brief de demain.

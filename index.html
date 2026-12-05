@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#0b1120">
   <meta name="color-scheme" content="dark">
   <title>BlondiNews</title>
-  <link rel="manifest" href="manifest.json?v=1.0.0">
-  <link rel="stylesheet" href="style.css?v=1.0.0">
+  <link rel="manifest" href="manifest.json?v=1.1.0">
+  <link rel="stylesheet" href="style.css?v=1.1.0">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -15,7 +15,7 @@
     <div class="brand-block">
       <div class="title-row">
         <h1 id="app-title">BlondiNews</h1>
-        <span class="version-badge" id="app-version">V1.0.0</span>
+        <span class="version-badge" id="app-version">V1.1.0</span>
       </div>
       <div class="subtitle-row">
         <p id="current-date"></p>
@@ -31,7 +31,7 @@
     </div>
   </header>
 
-  <!-- Bandeau Cockpit HUD Néon (Portrait Minority Report + Horloge + Compte à rebours + Statut Blondi) -->
+  <!-- Bandeau Cockpit HUD Néon (initialisé déplié par défaut) -->
   <section class="card cockpit-card" id="cockpit-card">
     <div class="cockpit-header">
       <div class="cockpit-title-wrap">
@@ -42,7 +42,7 @@
     </div>
 
     <div id="cockpit-body" class="cockpit-body">
-      <img src="icons/cockpit-hud.jpg?v=1.0.0" alt="Cockpit holographique BlondiNews" class="cockpit-img">
+      <img src="icons/cockpit-hud.jpg?v=1.1.0" alt="Cockpit holographique BlondiNews" class="cockpit-img">
       <div class="cockpit-hud-overlay">
         <div class="hud-clock-ring">
           <span id="hud-clock" class="hud-clock-time">--:--</span>
@@ -109,10 +109,10 @@
 
       <!-- Synchronisation Gist privé GitHub -->
       <details class="advanced-box">
-        <summary>☁️ Synchro GitHub Gist privé (notes + statut)</summary>
+        <summary>☁️ Synchro GitHub Gist privé (notes, statut & briefs)</summary>
         <div class="advanced-content">
           <p class="muted small-text">
-            Synchronise vos notes (<code>notes.json</code>) et votre statut (<code>status.json</code>) sur votre Gist secret GitHub.
+            Synchronise vos notes (<code>notes.json</code>), votre statut (<code>status.json</code>) et vos briefs édités (<code>briefs.json</code>) sur votre Gist secret GitHub.
           </p>
           <div class="form-group">
             <label for="edit-gist-token">Token GitHub (scope gist)</label>
@@ -130,7 +130,7 @@
       </details>
     </div>
 
-    <!-- ONGLET 2 : NOTIFICATIONS -->
+    <!-- ONGLET 2 : NOTIFICATIONS (2 cartes éditables : Aujourd'hui & Demain) -->
     <div id="tab-panel-notifs" class="tab-panel hidden" hidden>
       <div class="admin-section">
         <div class="notif-header-row">
@@ -141,21 +141,10 @@
         <div class="toggle-row">
           <div>
             <div class="toggle-title">Brief matinal automatique</div>
-            <div class="toggle-sub">Notes → Agenda → PSG (J/J+1) → Météo → Mot doux</div>
+            <div class="toggle-sub">Aéré avec saut de ligne entre chaque bloc</div>
           </div>
           <label class="switch" aria-label="Activer les notifications matinales">
             <input type="checkbox" id="edit-notif-enabled">
-            <span class="slider"></span>
-          </label>
-        </div>
-
-        <div class="toggle-row">
-          <div>
-            <div class="toggle-title">💌 Inclure le mot doux dans la notif</div>
-            <div class="toggle-sub">Désactivez pour retirer la phrase d'amour du brief</div>
-          </div>
-          <label class="switch" aria-label="Inclure le mot doux dans les notifications">
-            <input type="checkbox" id="edit-notif-include-love" checked>
             <span class="slider"></span>
           </label>
         </div>
@@ -167,24 +156,55 @@
 
         <div class="btn-row">
           <button id="test-notif-btn" class="btn-secondary" type="button">🔔 Tester</button>
-          <button id="save-notif-btn" class="btn-primary" type="button">Enregistrer</button>
+          <button id="save-notif-btn" class="btn-primary" type="button">Enregistrer heure</button>
         </div>
 
-        <div class="btn-row">
-          <button id="reroll-love-btn" class="btn-secondary" type="button">🎲 Changer phrase</button>
-          <button id="copy-brief-btn" class="btn-secondary" type="button">📋 Copier brief</button>
+        <!-- Carte 1 : Brief d'aujourd'hui (éditable unitairement) -->
+        <div class="brief-editor-card" id="brief-card-today">
+          <div class="brief-editor-header">
+            <div>
+              <div class="brief-editor-title" id="brief-title-today">Brief d'aujourd'hui</div>
+              <div class="brief-editor-sub" id="brief-state-today">Auto</div>
+            </div>
+            <div class="brief-love-inline">
+              <span class="small-text">💌</span>
+              <label class="switch switch-sm" aria-label="Inclure le mot doux dans le brief d'aujourd'hui">
+                <input type="checkbox" id="brief-love-today" checked>
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+          <textarea id="brief-text-today" class="brief-textarea" rows="7" placeholder="Contenu de la notification d'aujourd'hui..."></textarea>
+          <div class="brief-editor-actions">
+            <button id="brief-reroll-today" class="btn-mini" type="button">🎲 Phrase</button>
+            <button id="brief-copy-today" class="btn-mini" type="button">📋 Copier</button>
+            <button id="brief-reset-today" class="btn-mini" type="button">↺ Auto</button>
+            <button id="brief-save-today" class="btn-mini primary-mini" type="button">💾 Sauver</button>
+          </div>
         </div>
 
-        <!-- Aperçu live de la notification multi-lignes -->
-        <div class="config-snippet-box">
-          <div class="snippet-label">Aperçu du brief matinal :</div>
-          <pre id="notif-preview-box">Chargement...</pre>
-        </div>
-
-        <!-- Les 2 prochaines notifications matinales à venir -->
-        <div class="config-snippet-box" id="upcoming-notifs-box">
-          <div class="snippet-label">Les 2 prochaines notifications à venir :</div>
-          <div id="upcoming-notifs-list" class="upcoming-notifs-list">Chargement...</div>
+        <!-- Carte 2 : Brief de demain (éditable unitairement) -->
+        <div class="brief-editor-card" id="brief-card-tomorrow">
+          <div class="brief-editor-header">
+            <div>
+              <div class="brief-editor-title" id="brief-title-tomorrow">Brief de demain</div>
+              <div class="brief-editor-sub" id="brief-state-tomorrow">Auto</div>
+            </div>
+            <div class="brief-love-inline">
+              <span class="small-text">💌</span>
+              <label class="switch switch-sm" aria-label="Inclure le mot doux dans le brief de demain">
+                <input type="checkbox" id="brief-love-tomorrow" checked>
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+          <textarea id="brief-text-tomorrow" class="brief-textarea" rows="7" placeholder="Contenu de la notification de demain..."></textarea>
+          <div class="brief-editor-actions">
+            <button id="brief-reroll-tomorrow" class="btn-mini" type="button">🎲 Phrase</button>
+            <button id="brief-copy-tomorrow" class="btn-mini" type="button">📋 Copier</button>
+            <button id="brief-reset-tomorrow" class="btn-mini" type="button">↺ Auto</button>
+            <button id="brief-save-tomorrow" class="btn-mini primary-mini" type="button">💾 Sauver</button>
+          </div>
         </div>
 
         <details class="advanced-box">
@@ -269,7 +289,7 @@
   </section>
 
   <main>
-    <!-- Carte Mot doux du jour (tirage quotidien personnalisé pour Ma princesse) -->
+    <!-- Carte Mot doux du jour -->
     <section class="card love-card" id="love-card">
       <div class="card-header-row">
         <h2>💙 Mot doux du jour</h2>
@@ -305,7 +325,7 @@
       <div id="weather-content" class="loading">Chargement...</div>
     </section>
 
-    <!-- Carte Calendrier PSG (Vrai logo PSG en fond + 3 prochains matchs + Google Agenda) -->
+    <!-- Carte Calendrier PSG -->
     <section class="card psg-card" id="psg-card">
       <div class="card-header-row">
         <h2>Calendrier PSG</h2>
@@ -314,7 +334,7 @@
       <div id="psg-content" class="loading">Chargement...</div>
     </section>
 
-    <!-- Dock « Mes applis » inspiré du HUD -->
+    <!-- Dock « Mes applis » -->
     <nav class="card dock-card" id="apps-dock" aria-label="Mes applis">
       <div class="dock-title">MES APPLIS</div>
       <div class="dock-grid">
@@ -339,7 +359,7 @@
   </main>
 
   <footer class="app-footer">
-    <span>BlondiNews • V1.0.0</span>
+    <span>BlondiNews • V1.1.0</span>
   </footer>
 
   <!-- Bottom-sheet Mot de passe (Mode Gestion) -->
@@ -377,6 +397,6 @@
     <button id="toast-action" class="toast-action hidden" hidden type="button">Annuler</button>
   </div>
 
-  <script src="app.js?v=1.0.0"></script>
+  <script src="app.js?v=1.1.0"></script>
 </body>
 </html>
