@@ -10,13 +10,46 @@
 </head>
 <body>
   <header>
-    <h1>Mon Brief</h1>
-    <p id="current-date"></p>
+    <div>
+      <h1 id="app-title">Mon Brief</h1>
+      <p id="current-date"></p>
+    </div>
+    <div class="header-actions">
+      <button id="install-btn" class="btn-install hidden" title="Installer l'application">⬇ Installer</button>
+      <button id="config-btn" class="btn-icon" title="Configuration">⚙️</button>
+    </div>
   </header>
+
+  <!-- Bandeau visible uniquement en mode Gestion -->
+  <section id="admin-panel" class="card admin-card hidden">
+    <div class="admin-header">
+      <h2>Mode Gestion</h2>
+      <button id="logout-btn" class="btn-small">Quitter</button>
+    </div>
+    <div class="form-group">
+      <label for="edit-title">Titre de l'application</label>
+      <input type="text" id="edit-title" placeholder="Mon Brief">
+    </div>
+    <div class="form-group">
+      <label for="edit-city">Ville (Météo)</label>
+      <input type="text" id="edit-city" placeholder="Orléans">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="edit-lat">Latitude</label>
+        <input type="number" step="0.0001" id="edit-lat">
+      </div>
+      <div class="form-group">
+        <label for="edit-lon">Longitude</label>
+        <input type="number" step="0.0001" id="edit-lon">
+      </div>
+    </div>
+    <button id="save-config-btn" class="btn-primary">Enregistrer les modifications</button>
+  </section>
 
   <main>
     <section class="card" id="weather-card">
-      <h2>Météo (Orléans)</h2>
+      <h2>Météo (<span id="weather-city">Orléans</span>)</h2>
       <div id="weather-content" class="loading">Chargement...</div>
     </section>
 
@@ -30,6 +63,20 @@
       <p class="muted">Connexion Google Agenda à configurer à l'étape suivante.</p>
     </section>
   </main>
+
+  <!-- Pop-in mot de passe -->
+  <div id="auth-modal" class="modal hidden">
+    <div class="modal-content">
+      <h3>Accès Gestion</h3>
+      <p class="muted">Entrez le mot de passe pour éditer l'application.</p>
+      <input type="password" id="admin-password" placeholder="Mot de passe" autocomplete="off">
+      <p id="auth-error" class="error-text hidden">Mot de passe incorrect.</p>
+      <div class="modal-actions">
+        <button id="cancel-auth" class="btn-secondary">Annuler</button>
+        <button id="confirm-auth" class="btn-primary">Valider</button>
+      </div>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>

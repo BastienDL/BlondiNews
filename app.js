@@ -3,12 +3,119 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js');
 }
 
-// 2. Date du jour
+// 2. Configuration locale (valeurs par défaut)
+const DEFAULT_CONFIG = {
+  title: 'Mon Brief',
+  city: 'Orléans',
+  lat: 47.9029,
+  lon: 1.9093
+};
+
+function getConfig() {
+  try {
+    return { ...DEFAULT_CONFIG, ...JSON.parse(localStorage.getItem('brief_config') || '{}') };
+  } catch {
+    return DEFAULT_CONFIG;
+  }
+}
+
+function applyConfig() {
+  const cfg = getConfig();
+  document.getElementById('app-title').textContent = cfg.title;
+  document.getElementById('weather-city').textContent = cfg.city;
+  document.getElementById('edit-title').value = cfg.title;
+  document.getElementById('edit-city').value = cfg.city;
+  document.getElementById('edit-lat').value = cfg.lat;
+  document.getElementById('edit-lon').value = cfg.lon;
+}
+
+// 3. Bouton d'installation PWA en un clic
+let deferredPrompt = null;
+const installBtn = document.getElementById('install-btn');
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  installBtn.classList.remove('hidden');
+});
+
+installBtn.addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  if (outcome === 'accepted') {
+    installBtn.classList.add('hidden');
+  }
+  deferredPrompt = null;
+});
+
+window.addEventListener('appinstalled', () => {
+  installBtn.classList.add('hidden');
+});
+
+// 4. Mode Gestion (Pop-in mot de passe "admin")
+let isAdmin = false;
+const configBtn = document.getElementById('config-btn');
+const adminPanel = document.getElementById('admin-panel');
+const authModal = document.getElementById('auth-modal');
+const passwordInput = document.getElementById('admin-password');
+const authError = document.getElementById('auth-error');
+
+configBtn.addEventListener('click', () => {
+  if (isAdmin) {
+    adminPanel.classList.toggle('hidden');
+  } else {
+    passwordInput.value = '';
+    authError.classList.add('hidden');
+    authModal.classList.remove('hidden');
+    passwordInput.focus();
+  }
+});
+
+document.getElementById('cancel-auth').addEventListener('click', () => {
+  authModal.classList.add('hidden');
+});
+
+function checkPassword() {
+  if (passwordInput.value === 'admin') {
+    isAdmin = true;
+    authModal.classList.add('hidden');
+    adminPanel.classList.remove('hidden');
+  } else {
+    authError.classList.remove('hidden');
+    passwordInput.select();
+  }
+}
+
+document.getElementById('confirm-auth').addEventListener('click', checkPassword);
+passwordInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') checkPassword();
+});
+
+document.getElementById('logout-btn').addEventListener('click', () => {
+  isAdmin = false;
+  adminPanel.classList.add('hidden');
+});
+
+document.getElementById('save-config-btn').addEventListener('click', () => {
+  const newConfig = {
+    title: document.getElementById('edit-title').value.trim() || DEFAULT_CONFIG.title,
+    city: document.getElementById('edit-city').value.trim() || DEFAULT_CONFIG.city,
+    lat: parseFloat(document.getElementById('edit-lat').value) || DEFAULT_CONFIG.lat,
+    lon: parseFloat(document.getElementById('edit-lon').value) || DEFAULT_CONFIG.lon
+  };
+  localStorage.setItem('brief_config', JSON.stringify(newConfig));
+  applyConfig();
+  loadWeather();
+  adminPanel.classList.add('hidden');
+});
+
+// 5. Date du jour
 document.getElementById('current-date').textContent = new Date().toLocaleDateString('fr-FR', {
   weekday: 'long', day: 'numeric', month: 'long'
 });
 
-// 3. Météo via Open-Meteo (Orléans par défaut : lat 47.9029, lon 1.9093)
+// 6. Météo via Open-Meteo
 const WEATHER_CODES = {
   0: ['☀️', 'Ensoleillé'], 1: ['🌤️', 'Peu nuageux'], 2: ['⛅', 'Nuageux'],
   3: ['☁️', 'Couvert'], 45: ['🌫️', 'Brouillard'], 48: ['🌫️', 'Brouillard'],
@@ -18,7 +125,8 @@ const WEATHER_CODES = {
 };
 
 async function loadWeather() {
-  const url = 'https://api.open-meteo.com/v1/forecast?latitude=47.9029&longitude=1.9093&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=Europe%2FParis&forecast_days=2';
+  const { lat, lon } = getConfig();
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=Europe%2FParis&forecast_days=2`;
   const container = document.getElementById('weather-content');
 
   try {
@@ -43,7 +151,7 @@ async function loadWeather() {
   }
 }
 
-// 4. Calendrier PSG (lu depuis le fichier mis à jour par GitHub Actions)
+// 7. Calendrier PSG
 async function loadPSG() {
   const container = document.getElementById('psg-content');
   try {
@@ -72,5 +180,6 @@ async function loadPSG() {
   }
 }
 
+applyConfig();
 loadWeather();
 loadPSG();
