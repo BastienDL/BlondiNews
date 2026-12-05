@@ -1,14 +1,14 @@
-# Mon Brief Matinal (PWA)
+# BlondiNews (Préparation V0.02)
 
 Application PWA personnelle affichant la météo (J et J+1), le calendrier du PSG et (prochainement) votre Google Agenda.
 
-## Mise en ligne rapide sur GitHub
+## Nouveautés V0.02
+- Renommage complet en **BlondiNews** + badge de version **V0.02**.
+- Mode **Gestion** protégé par mot de passe (`admin`) via le bouton ⚙️ en haut à droite.
+- Bouton **⬇ Installer** en un clic pour installer la PWA sur Android.
+- Correctif anti-cache (`?v=0.02` + attribut natif `hidden` + Service Worker Network-First) pour éviter les décalages CSS/JS sur GitHub Pages.
 
-1. Décompressez cette archive et importez son contenu dans un dépôt GitHub public.
-2. Créez un compte gratuit sur [football-data.org](https://www.football-data.org/) pour obtenir votre clé API.
-3. Dans votre dépôt GitHub : **Settings > Secrets and variables > Actions > New repository secret** :
-   - Nom : `FOOTBALL_DATA_API_KEY`
-   - Valeur : votre clé API
-4. Dans l'onglet **Actions**, lancez manuellement le workflow **Mise à jour calendrier PSG** (*Run workflow*).
-5. Dans **Settings > Pages**, activez GitHub Pages sur la branche `main` (`/root`).
-6. Ouvrez l'URL générée sur Chrome Android, puis menu `⋮` > **Ajouter à l'écran d'accueil**.
+## Déploiement sur GitHub
+1. Décompressez l'archive complète `BlondiNews-V0.02.zip`.
+2. Téléversez les fichiers à la racine de votre dépôt `BlondiNews` (si vous remplacez `data/psg.json`, relancez simplement le workflow *Mise à jour calendrier PSG* dans l'onglet **Actions**).
+3. Attendez 1 minute puis rechargez `https://bastiendl.github.io/BlondiNews/`.

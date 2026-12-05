@@ -4,31 +4,34 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0f172a">
-  <title>Mon Brief Matinal</title>
-  <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="style.css">
+  <title>BlondiNews</title>
+  <link rel="manifest" href="manifest.json?v=0.02">
+  <link rel="stylesheet" href="style.css?v=0.02">
 </head>
 <body>
   <header>
     <div>
-      <h1 id="app-title">Mon Brief</h1>
+      <div class="title-row">
+        <h1 id="app-title">BlondiNews</h1>
+        <span class="version-badge" id="app-version">V0.02</span>
+      </div>
       <p id="current-date"></p>
     </div>
     <div class="header-actions">
-      <button id="install-btn" class="btn-install hidden" title="Installer l'application">⬇ Installer</button>
-      <button id="config-btn" class="btn-icon" title="Configuration">⚙️</button>
+      <button id="install-btn" class="btn-install hidden" hidden type="button" title="Installer BlondiNews">⬇ Installer</button>
+      <button id="config-btn" class="btn-icon" type="button" aria-label="Configuration" title="Configuration">⚙️</button>
     </div>
   </header>
 
-  <!-- Bandeau visible uniquement en mode Gestion -->
-  <section id="admin-panel" class="card admin-card hidden">
+  <!-- Bandeau visible uniquement en mode Gestion (masqué par défaut en HTML + CSS) -->
+  <section id="admin-panel" class="card admin-card hidden" hidden>
     <div class="admin-header">
       <h2>Mode Gestion</h2>
-      <button id="logout-btn" class="btn-small">Quitter</button>
+      <button id="logout-btn" class="btn-small" type="button">Quitter</button>
     </div>
     <div class="form-group">
       <label for="edit-title">Titre de l'application</label>
-      <input type="text" id="edit-title" placeholder="Mon Brief">
+      <input type="text" id="edit-title" placeholder="BlondiNews">
     </div>
     <div class="form-group">
       <label for="edit-city">Ville (Météo)</label>
@@ -44,7 +47,7 @@
         <input type="number" step="0.0001" id="edit-lon">
       </div>
     </div>
-    <button id="save-config-btn" class="btn-primary">Enregistrer les modifications</button>
+    <button id="save-config-btn" class="btn-primary" type="button">Enregistrer les modifications</button>
   </section>
 
   <main>
@@ -60,24 +63,28 @@
 
     <section class="card" id="calendar-card">
       <h2>Agenda du jour</h2>
-      <p class="muted">Connexion Google Agenda à configurer à l'étape suivante.</p>
+      <p class="muted">Connexion Google Agenda à configurer à la prochaine étape.</p>
     </section>
   </main>
 
-  <!-- Pop-in mot de passe -->
-  <div id="auth-modal" class="modal hidden">
+  <footer class="app-footer">
+    <span>BlondiNews • Préparation V0.02</span>
+  </footer>
+
+  <!-- Pop-in mot de passe (masquée par défaut en HTML + CSS) -->
+  <div id="auth-modal" class="modal hidden" hidden role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
     <div class="modal-content">
-      <h3>Accès Gestion</h3>
-      <p class="muted">Entrez le mot de passe pour éditer l'application.</p>
+      <h3 id="auth-modal-title">Accès Gestion</h3>
+      <p class="muted">Entrez le mot de passe pour passer en mode Gestion.</p>
       <input type="password" id="admin-password" placeholder="Mot de passe" autocomplete="off">
-      <p id="auth-error" class="error-text hidden">Mot de passe incorrect.</p>
+      <p id="auth-error" class="error-text hidden" hidden>Mot de passe incorrect.</p>
       <div class="modal-actions">
-        <button id="cancel-auth" class="btn-secondary">Annuler</button>
-        <button id="confirm-auth" class="btn-primary">Valider</button>
+        <button id="cancel-auth" class="btn-secondary" type="button">Annuler</button>
+        <button id="confirm-auth" class="btn-primary" type="button">Valider</button>
       </div>
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=0.02"></script>
 </body>
 </html>

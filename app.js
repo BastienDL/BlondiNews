@@ -1,11 +1,27 @@
+// BlondiNews - V0.02
+const APP_VERSION = 'V0.02';
+
+// Utilitaires d'affichage (synchronise l'attribut HTML hidden ET la classe CSS .hidden)
+function showEl(el) {
+  if (!el) return;
+  el.hidden = false;
+  el.classList.remove('hidden');
+}
+
+function hideEl(el) {
+  if (!el) return;
+  el.hidden = true;
+  el.classList.add('hidden');
+}
+
 // 1. Enregistrement du Service Worker
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js');
+  navigator.serviceWorker.register('./sw.js?v=0.02');
 }
 
 // 2. Configuration locale (valeurs par défaut)
 const DEFAULT_CONFIG = {
-  title: 'Mon Brief',
+  title: 'BlondiNews',
   city: 'Orléans',
   lat: 47.9029,
   lon: 1.9093
@@ -13,14 +29,27 @@ const DEFAULT_CONFIG = {
 
 function getConfig() {
   try {
-    return { ...DEFAULT_CONFIG, ...JSON.parse(localStorage.getItem('brief_config') || '{}') };
+    const saved = JSON.parse(localStorage.getItem('blondinews_config') || '{}');
+    return { ...DEFAULT_CONFIG, ...saved };
   } catch {
-    return DEFAULT_CONFIG;
+    return { ...DEFAULT_CONFIG };
   }
+}
+
+function saveConfig(newConfig) {
+  const sanitized = {
+    title: (newConfig.title || '').trim() || DEFAULT_CONFIG.title,
+    city: (newConfig.city || '').trim() || DEFAULT_CONFIG.city,
+    lat: Number.isFinite(parseFloat(newConfig.lat)) ? parseFloat(newConfig.lat) : DEFAULT_CONFIG.lat,
+    lon: Number.isFinite(parseFloat(newConfig.lon)) ? parseFloat(newConfig.lon) : DEFAULT_CONFIG.lon
+  };
+  localStorage.setItem('blondinews_config', JSON.stringify(sanitized));
+  return sanitized;
 }
 
 function applyConfig() {
   const cfg = getConfig();
+  document.title = cfg.title;
   document.getElementById('app-title').textContent = cfg.title;
   document.getElementById('weather-city').textContent = cfg.city;
   document.getElementById('edit-title').value = cfg.title;
@@ -36,7 +65,7 @@ const installBtn = document.getElementById('install-btn');
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredPrompt = e;
-  installBtn.classList.remove('hidden');
+  showEl(installBtn);
 });
 
 installBtn.addEventListener('click', async () => {
@@ -44,13 +73,13 @@ installBtn.addEventListener('click', async () => {
   deferredPrompt.prompt();
   const { outcome } = await deferredPrompt.userChoice;
   if (outcome === 'accepted') {
-    installBtn.classList.add('hidden');
+    hideEl(installBtn);
   }
   deferredPrompt = null;
 });
 
 window.addEventListener('appinstalled', () => {
-  installBtn.classList.add('hidden');
+  hideEl(installBtn);
 });
 
 // 4. Mode Gestion (Pop-in mot de passe "admin")
@@ -63,26 +92,31 @@ const authError = document.getElementById('auth-error');
 
 configBtn.addEventListener('click', () => {
   if (isAdmin) {
-    adminPanel.classList.toggle('hidden');
+    if (adminPanel.hidden) showEl(adminPanel);
+    else hideEl(adminPanel);
   } else {
     passwordInput.value = '';
-    authError.classList.add('hidden');
-    authModal.classList.remove('hidden');
+    hideEl(authError);
+    showEl(authModal);
     passwordInput.focus();
   }
 });
 
 document.getElementById('cancel-auth').addEventListener('click', () => {
-  authModal.classList.add('hidden');
+  hideEl(authModal);
 });
 
+function verifyAdminPassword(pwd) {
+  return pwd === 'admin';
+}
+
 function checkPassword() {
-  if (passwordInput.value === 'admin') {
+  if (verifyAdminPassword(passwordInput.value)) {
     isAdmin = true;
-    authModal.classList.add('hidden');
-    adminPanel.classList.remove('hidden');
+    hideEl(authModal);
+    showEl(adminPanel);
   } else {
-    authError.classList.remove('hidden');
+    showEl(authError);
     passwordInput.select();
   }
 }
@@ -94,20 +128,19 @@ passwordInput.addEventListener('keydown', (e) => {
 
 document.getElementById('logout-btn').addEventListener('click', () => {
   isAdmin = false;
-  adminPanel.classList.add('hidden');
+  hideEl(adminPanel);
 });
 
 document.getElementById('save-config-btn').addEventListener('click', () => {
-  const newConfig = {
-    title: document.getElementById('edit-title').value.trim() || DEFAULT_CONFIG.title,
-    city: document.getElementById('edit-city').value.trim() || DEFAULT_CONFIG.city,
-    lat: parseFloat(document.getElementById('edit-lat').value) || DEFAULT_CONFIG.lat,
-    lon: parseFloat(document.getElementById('edit-lon').value) || DEFAULT_CONFIG.lon
-  };
-  localStorage.setItem('brief_config', JSON.stringify(newConfig));
+  saveConfig({
+    title: document.getElementById('edit-title').value,
+    city: document.getElementById('edit-city').value,
+    lat: document.getElementById('edit-lat').value,
+    lon: document.getElementById('edit-lon').value
+  });
   applyConfig();
   loadWeather();
-  adminPanel.classList.add('hidden');
+  hideEl(adminPanel);
 });
 
 // 5. Date du jour
@@ -131,6 +164,7 @@ async function loadWeather() {
 
   try {
     const res = await fetch(url);
+    if (!res.ok) throw new Error();
     const { daily } = await res.json();
     const labels = ["Aujourd'hui", "Demain"];
 
@@ -179,6 +213,12 @@ async function loadPSG() {
     container.innerHTML = '<span class="muted">En attente de la première synchronisation GitHub Actions.</span>';
   }
 }
+
+// Initialisation garantie en mode Consultation
+hideEl(adminPanel);
+hideEl(authModal);
+hideEl(authError);
+hideEl(installBtn);
 
 applyConfig();
 loadWeather();
