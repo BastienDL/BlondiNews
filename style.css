@@ -1121,7 +1121,7 @@ textarea {
 .muted, .loading { color: var(--muted); font-size: 0.9rem; }
 
 
-/* Brief Editor Cards (V1.1.0) */
+/* Brief Editor Cards (V1.1.1) */
 .brief-editor-card {
   background: rgba(11, 17, 32, 0.72);
   border: 1px solid rgba(56, 189, 248, 0.25);
