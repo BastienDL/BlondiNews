@@ -64,7 +64,7 @@
       "saint_valentin",
       "nouvel_an"
     ],
-    "version": "1.0.0",
+    "version": "1.1.0",
     "senderRoutine": {
       "tuesdayLunch": "soccer",
       "remoteWorkDays": [
