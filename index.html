@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0b1120">
   <title>BlondiNews</title>
-  <link rel="manifest" href="manifest.json?v=0.09">
-  <link rel="stylesheet" href="style.css?v=0.09">
+  <link rel="manifest" href="manifest.json?v=0.0.11">
+  <link rel="stylesheet" href="style.css?v=0.0.11">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -14,7 +14,7 @@
     <div class="brand-block">
       <div class="title-row">
         <h1 id="app-title">BlondiNews</h1>
-        <span class="version-badge" id="app-version">V0.09</span>
+        <span class="version-badge" id="app-version">V0.0.11</span>
       </div>
       <div class="subtitle-row">
         <p id="current-date"></p>
@@ -219,6 +219,15 @@
   </section>
 
   <main>
+    <!-- Carte Mot doux du jour (tirage quotidien personnalisé pour Ma princesse) -->
+    <section class="card love-card" id="love-card">
+      <div class="card-header-row">
+        <h2>💙 Mot doux du jour</h2>
+        <span id="love-badge" class="love-badge">Quotidien</span>
+      </div>
+      <p id="love-quote-text" class="love-quote-text">Chargement de ton mot doux...</p>
+    </section>
+
     <!-- Carte Notes (lecture seule en mode Consultation) -->
     <section class="card note-card hidden" id="notes-card" hidden>
       <div class="card-header-row">
@@ -255,7 +264,7 @@
   </main>
 
   <footer class="app-footer">
-    <span>BlondiNews • V0.09</span>
+    <span>BlondiNews • V0.0.11</span>
   </footer>
 
   <!-- Bottom-sheet Mot de passe (Mode Gestion) -->
@@ -293,6 +302,6 @@
     <button id="toast-action" class="toast-action hidden" hidden type="button">Annuler</button>
   </div>
 
-  <script src="app.js?v=0.09"></script>
+  <script src="app.js?v=0.0.11"></script>
 </body>
 </html>

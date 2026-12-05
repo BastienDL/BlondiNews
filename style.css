@@ -136,7 +136,7 @@ button:active {
   transform: scale(0.97);
 }
 
-/* HUD Cockpit Banner (V0.09) */
+/* HUD Cockpit Banner (V0.0.11) */
 .cockpit-card {
   padding: 0.85rem 0.95rem;
   border: 1px solid rgba(56, 189, 248, 0.28);
@@ -241,6 +241,31 @@ button:active {
   border: none;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   margin: 1rem 0;
+}
+
+
+/* Mot doux du jour (V0.0.11) */
+.love-card {
+  border-left: 3px solid #f472b6;
+  background: linear-gradient(145deg, rgba(244, 114, 182, 0.08), rgba(56, 189, 248, 0.06) 50%, var(--card) 95%);
+}
+
+.love-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #fbcfe8;
+  background: rgba(244, 114, 182, 0.18);
+  border: 1px solid rgba(244, 114, 182, 0.35);
+  padding: 0.14rem 0.55rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.love-quote-text {
+  font-size: 0.96rem;
+  line-height: 1.55;
+  color: var(--text);
+  font-style: italic;
 }
 
 /* Notes (Consultation) */
@@ -677,7 +702,7 @@ textarea {
   width: 100%;
 }
 .btn-secondary {
-  background: rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.0.11);
   color: var(--text);
   padding: 0 1rem;
   width: 100%;
@@ -689,7 +714,7 @@ textarea {
   font-size: 0.82rem;
 }
 
-/* PSG Card Crest & Team Logos (V0.08 / V0.09) */
+/* PSG Card Crest & Team Logos (V0.08 / V0.0.11) */
 .psg-card {
   position: relative;
   overflow: hidden;

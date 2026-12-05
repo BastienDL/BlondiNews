@@ -1,5 +1,5 @@
-// BlondiNews - V0.09
-const APP_VERSION = 'V0.09';
+// BlondiNews - V0.0.11
+const APP_VERSION = 'V0.0.11';
 const NOTE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 jours
 const GIST_FILENAME = 'notes.json';
 const GCAL_SCOPE = 'https://www.googleapis.com/auth/calendar.readonly';
@@ -76,7 +76,7 @@ document.getElementById('toggle-cockpit-btn').addEventListener('click', () => {
 // 1. Enregistrement du Service Worker
 let swRegistration = null;
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=0.09').then((reg) => {
+  navigator.serviceWorker.register('./sw.js?v=0.0.11').then((reg) => {
     swRegistration = reg;
     updatePushUI();
   });
@@ -944,6 +944,156 @@ document.getElementById('gcal-refresh-btn').addEventListener('click', () => {
   }
 });
 
+// 6b. Mot doux quotidien (1 phrase par jour, tirage aléatoire sans doublon avant cycle complet + dates clés)
+const LOVE_DAILY_KEY = 'blondinews_daily_love_v0010';
+const LOVE_CYCLE_KEY = 'blondinews_love_cycle_v0010';
+let lovePhrasesPool = [];
+let latestLoveLine = '';
+
+function getEasterMonthDay(year) {
+  // Algorithme de Meeus/Jones/Butcher pour le dimanche de Pâques grégorien
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return { month, day };
+}
+
+function dayDiffFromTarget(nowDate, targetMonth, targetDay) {
+  const startToday = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate());
+  let target = new Date(nowDate.getFullYear(), targetMonth - 1, targetDay);
+  if (target < startToday) {
+    target = new Date(nowDate.getFullYear() + 1, targetMonth - 1, targetDay);
+  }
+  const msPerDay = 24 * 60 * 60 * 1000;
+  return Math.round((target - startToday) / msPerDay);
+}
+
+function doesPhraseMatchToday(phrase, nowDate = new Date()) {
+  const trig = phrase && phrase.trigger;
+  if (!trig || typeof trig !== 'object') return false;
+  const win = Number.isFinite(Number(trig.windowDaysBefore)) ? Number(trig.windowDaysBefore) : 0;
+
+  if (trig.type === 'date' && trig.month && trig.day) {
+    const diff = dayDiffFromTarget(nowDate, Number(trig.month), Number(trig.day));
+    return diff >= 0 && diff <= win;
+  }
+  if (trig.type === 'holiday' && trig.name === 'paques') {
+    const easter = getEasterMonthDay(nowDate.getFullYear());
+    const diff = dayDiffFromTarget(nowDate, easter.month, easter.day);
+    return diff >= 0 && diff <= win;
+  }
+  return false;
+}
+
+function pickDailyLovePhrase(phrases, nowDate = new Date()) {
+  if (!Array.isArray(phrases) || phrases.length === 0) return null;
+  const dateKey = getTodayDateKey();
+
+  try {
+    const storedDay = JSON.parse(localStorage.getItem(LOVE_DAILY_KEY) || 'null');
+    if (storedDay && storedDay.dateKey === dateKey && storedDay.phrase && storedDay.phrase.text) {
+      return storedDay.phrase;
+    }
+  } catch {}
+
+  let chosen = null;
+  const dateMatches = phrases.filter((p) => doesPhraseMatchToday(p, nowDate));
+  if (dateMatches.length > 0) {
+    chosen = dateMatches[Math.floor(Math.random() * dateMatches.length)];
+  } else {
+    let remainingIds = [];
+    try {
+      const cycleState = JSON.parse(localStorage.getItem(LOVE_CYCLE_KEY) || 'null');
+      if (cycleState && Array.isArray(cycleState.remainingIds) && cycleState.remainingIds.length > 0) {
+        remainingIds = cycleState.remainingIds.filter((id) => phrases.some((p) => p.id === id));
+      }
+    } catch {}
+
+    if (remainingIds.length === 0) {
+      remainingIds = phrases.map((p) => p.id);
+    }
+
+    const randIdx = Math.floor(Math.random() * remainingIds.length);
+    const pickedId = remainingIds[randIdx];
+    remainingIds.splice(randIdx, 1);
+
+    chosen = phrases.find((p) => p.id === pickedId) || phrases[0];
+    localStorage.setItem(LOVE_CYCLE_KEY, JSON.stringify({ remainingIds }));
+  }
+
+  localStorage.setItem(LOVE_DAILY_KEY, JSON.stringify({ dateKey, phrase: chosen }));
+  return chosen;
+}
+
+function computeAgeOnDate(birthYear, birthMonth, birthDay, nowDate = new Date()) {
+  let age = nowDate.getFullYear() - birthYear;
+  const monthDiff = nowDate.getMonth() + 1 - birthMonth;
+  if (monthDiff < 0 || (monthDiff === 0 && nowDate.getDate() < birthDay)) {
+    age -= 1;
+  }
+  return Math.max(0, age);
+}
+
+function resolveAdaptivePhraseText(rawText, nowDate = new Date()) {
+  if (!rawText) return '';
+  const angeliqueAge = computeAgeOnDate(1997, 1, 30, nowDate);
+  const blondiAge = computeAgeOnDate(1992, 2, 12, nowDate);
+  const lounaAge = computeAgeOnDate(2015, 6, 1, nowDate);
+  const coupleYears = computeAgeOnDate(2020, 2, 5, nowDate);
+  return String(rawText)
+    .replace(/\{angelique_age\}/g, String(angeliqueAge))
+    .replace(/\{blondi_age\}/g, String(blondiAge))
+    .replace(/\{louna_age\}/g, String(lounaAge))
+    .replace(/\{couple_years\}/g, String(coupleYears));
+}
+
+function renderLovePhrase(phrase) {
+  const textEl = document.getElementById('love-quote-text');
+  const badgeEl = document.getElementById('love-badge');
+  if (!phrase || !phrase.text) {
+    latestLoveLine = '';
+    return;
+  }
+  const adaptedText = resolveAdaptivePhraseText(phrase.text, new Date());
+  if (textEl) textEl.textContent = `« ${adaptedText} »`;
+  if (badgeEl) {
+    const isSpecial = phrase.trigger && (phrase.trigger.type === 'date' || phrase.trigger.type === 'holiday');
+    badgeEl.textContent = isSpecial ? '✨ Moment clé' : '💌 Mot doux';
+  }
+  latestLoveLine = `💌 ${adaptedText}`;
+  updateNotifPreviewBox();
+}
+
+async function loadDailyLovePhrase() {
+  try {
+    const res = await fetch('./data/phrases.json?v=0.0.11');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (data && Array.isArray(data.phrases) && data.phrases.length > 0) {
+      lovePhrasesPool = data.phrases;
+      const phrase = pickDailyLovePhrase(lovePhrasesPool, new Date());
+      renderLovePhrase(phrase);
+    }
+  } catch {
+    const textEl = document.getElementById('love-quote-text');
+    if (textEl && textEl.textContent === 'Chargement de ton mot doux...') {
+      textEl.textContent = '« Où que je sois aujourd’hui, ma chérie, tu restes ma plus belle pensée. »';
+      latestLoveLine = '💌 Où que je sois aujourd’hui, ma chérie, tu restes ma plus belle pensée.';
+    }
+  }
+}
+
 // 7. Notifications matinales multi-lignes :
 // Ordre strict : 1) Notes (si existantes) -> 2) Agenda -> 3) PSG (uniquement si < 48h / J ou J+1 avec horaire précis) -> 4) Météo
 let latestWeatherLine = '';
@@ -1054,6 +1204,11 @@ function buildMorningBriefLines(nowMs = Date.now()) {
   // 4. Météo
   if (latestWeatherLine) {
     lines.push(latestWeatherLine);
+  }
+
+  // 5. Mot doux quotidien pour elle
+  if (latestLoveLine) {
+    lines.push(latestLoveLine);
   }
 
   return lines.length > 0 ? lines : ['☀️ Brief matinal BlondiNews prêt.'];
@@ -1353,7 +1508,7 @@ notes = sortNotes(initialPurge.active);
 saveLocalNotes();
 renderNotes();
 
-Promise.all([loadWeather(), loadPSG(), syncNotesFromGist(), loadGoogleCalendar()]).then(() => {
+Promise.all([loadDailyLovePhrase(), loadWeather(), loadPSG(), syncNotesFromGist(), loadGoogleCalendar()]).then(() => {
   updateNotifPreviewBox();
   checkLocalMorningSchedule();
 });

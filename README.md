@@ -1,9 +1,6 @@
-# BlondiNews (V0.09)
+# BlondiNews (V0.0.11)
 
-Application PWA mobile-first affichant vos Notes synchronisées, votre Google Agenda du jour, la Météo (J et J+1), le calendrier du PSG et vos notifications matinales configurables.
+Application PWA mobile-first affichant le Mot doux du jour pour elle, vos Notes synchronisées, votre Google Agenda du jour, la Météo (J et J+1), le calendrier du PSG et vos notifications matinales configurables.
 
-## Nouveautés V0.09
-- **Bandeau Cockpit HUD repliable** : visuel d'ambiance *Minority Report* / tableau de bord tactique intégré en tête avec bouton `Masquer / Afficher` mémorisé.
-- **Badge `< 48h` sur la carte PSG** : repère visuel immédiat dès qu'un match du PSG tombe aujourd'hui ou demain.
-- **Raccourci `↗ Agenda`** : accès direct à Google Agenda depuis la carte *Agenda du jour*.
-- **Aperçu live de la notification** : visualisation directe des lignes du brief dans l'onglet **🔔 Notifs** du Mode Gestion.
+## Nouveautés V0.0.11
+- **Âge et repères dynamiques** : remplacement de l'âge figé à 29 ans par un calcul dynamique (`{angelique_age}`) basé sur la date de naissance (30 janvier 1997) afin que les phrases restent justes chaque année.
