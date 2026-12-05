@@ -1,5 +1,5 @@
-// BlondiNews - V1.1.0
-const APP_VERSION = 'V1.1.0';
+// BlondiNews - V1.1.1
+const APP_VERSION = 'V1.1.1';
 const NOTE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 jours
 const GIST_FILENAME = 'notes.json';
 const GIST_STATUS_FILENAME = 'status.json';
@@ -202,7 +202,7 @@ function renderBlondiStatus() {
 // 1. Enregistrement du Service Worker
 let swRegistration = null;
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=1.1.0').then((reg) => {
+  navigator.serviceWorker.register('./sw.js?v=1.1.1').then((reg) => {
     swRegistration = reg;
     updatePushUI();
   });
@@ -1092,7 +1092,7 @@ document.getElementById('gcal-refresh-btn').addEventListener('click', () => {
 });
 
 // 6b. Mot doux quotidien & gestion unitaire des briefs (Aujourd'hui & Demain)
-// Correctif V1.1.0 : les phrases à date/fête fixe ne sortent JAMAIS en dehors de leur fenêtre !
+// Correctif V1.1.1 : les phrases à date/fête fixe ne sortent JAMAIS en dehors de leur fenêtre !
 const LOVE_CYCLE_KEY = 'blondinews_love_cycle_v110';
 let lovePhrasesPool = [];
 let briefsState = {}; // { 'YYYY-MM-DD': { includeLove: true, phraseId: number, customText: string|null } }
@@ -1285,7 +1285,7 @@ function renderTodayLoveCard() {
 
 async function loadDailyLovePhrase() {
   try {
-    const res = await fetch('./data/phrases.json?v=1.1.0');
+    const res = await fetch('./data/phrases.json?v=1.1.1');
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     if (data && Array.isArray(data.phrases) && data.phrases.length > 0) {
@@ -1303,9 +1303,7 @@ async function loadDailyLovePhrase() {
   }
 }
 
-// 7. Notifications matinales aérées (saut d'une ligne entre chaque bloc : 
-
-)
+// 7. Notifications matinales aérées (saut d'une ligne entre chaque bloc)
 let currentSubscriptionJson = '';
 
 function isMatchWithin48Hours(utcDateStr, refMs = Date.now()) {
