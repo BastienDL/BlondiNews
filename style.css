@@ -1121,7 +1121,7 @@ textarea {
 .muted, .loading { color: var(--muted); font-size: 0.9rem; }
 
 
-/* Brief Editor Cards (V1.2.0) */
+/* Brief Editor Cards (V1.2.1) */
 .brief-editor-card {
   background: rgba(11, 17, 32, 0.72);
   border: 1px solid rgba(56, 189, 248, 0.25);
@@ -1204,7 +1204,7 @@ textarea {
   width: 100vw;
   height: 100vh;
   pointer-events: none;
-  z-index: 0;
+  z-index: 20;
 }
 
 .app-header, .cockpit-card, .admin-card, main, .app-footer {
@@ -1213,7 +1213,7 @@ textarea {
 }
 
 /* ==========================================================================
-   THÈME SAKURA (Girly, fleuri, rosé, épuré, transparence) — V1.2.0
+   THÈME SAKURA (Girly, fleuri, rosé, épuré, transparence) — V1.2.1
    ========================================================================== */
 [data-theme="sakura"] {
   color-scheme: light;

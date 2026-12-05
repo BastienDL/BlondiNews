@@ -1,5 +1,5 @@
-// BlondiNews - V1.2.0
-const APP_VERSION = 'V1.2.0';
+// BlondiNews - V1.2.1
+const APP_VERSION = 'V1.2.1';
 const NOTE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 jours
 const GIST_FILENAME = 'notes.json';
 const GIST_STATUS_FILENAME = 'status.json';
@@ -231,6 +231,16 @@ function applyTheme(themeName, silent = true) {
     toggleBtn.setAttribute('aria-label', toggleBtn.title);
   }
 
+  const cockpitImg = document.getElementById('cockpit-img');
+  if (cockpitImg) {
+    cockpitImg.src = currentTheme === 'sakura'
+      ? 'icons/cockpit-sakura.jpg?v=1.2.1'
+      : 'icons/cockpit-hud.jpg?v=1.2.1';
+    cockpitImg.alt = currentTheme === 'sakura'
+      ? 'Cockpit Sakura rosé BlondiNews'
+      : 'Cockpit holographique BlondiNews';
+  }
+
   resetCanvasParticles();
   if (!silent) {
     showToast(currentTheme === 'sakura' ? 'Thème Sakura activé 🌸' : 'Thème HUD Néon activé ⚡');
@@ -266,40 +276,41 @@ function resizeBgCanvas() {
 
 function createBgParticle(randomY = false) {
   if (currentTheme === 'sakura') {
-    const isLeaf = Math.random() < 0.25;
+    const r = Math.random();
+    const kind = r < 0.24 ? 'blossom' : (r < 0.42 ? 'leaf' : 'petal');
     return {
-      kind: isLeaf ? 'leaf' : 'petal',
+      kind,
       x: Math.random() * bgWidth,
-      y: randomY ? Math.random() * bgHeight : -24 - Math.random() * 60,
-      size: isLeaf ? (9 + Math.random() * 7) : (10 + Math.random() * 9),
-      speedY: 0.45 + Math.random() * 0.75,
-      swayAmp: 0.4 + Math.random() * 0.9,
-      swayFreq: 0.008 + Math.random() * 0.012,
+      y: randomY ? Math.random() * bgHeight : -28 - Math.random() * 70,
+      size: kind === 'blossom' ? (15 + Math.random() * 9) : (kind === 'leaf' ? (12 + Math.random() * 7) : (13 + Math.random() * 10)),
+      speedY: 0.55 + Math.random() * 0.85,
+      swayAmp: 0.45 + Math.random() * 0.95,
+      swayFreq: 0.009 + Math.random() * 0.013,
       phase: Math.random() * Math.PI * 2,
       angle: Math.random() * Math.PI * 2,
-      spin: (Math.random() - 0.5) * 0.025,
-      alpha: 0.32 + Math.random() * 0.42
+      spin: (Math.random() - 0.5) * 0.026,
+      alpha: 0.45 + Math.random() * 0.33
     };
   }
   const isBtc = Math.random() < 0.52;
   return {
     kind: isBtc ? 'btc' : 'psg',
     x: Math.random() * bgWidth,
-    y: randomY ? Math.random() * bgHeight : -34 - Math.random() * 80,
-    size: 16 + Math.random() * 14,
-    speedY: 0.45 + Math.random() * 0.75,
-    swayAmp: 0.25 + Math.random() * 0.55,
-    swayFreq: 0.006 + Math.random() * 0.009,
+    y: randomY ? Math.random() * bgHeight : -40 - Math.random() * 90,
+    size: 22 + Math.random() * 14,
+    speedY: 0.55 + Math.random() * 0.85,
+    swayAmp: 0.28 + Math.random() * 0.55,
+    swayFreq: 0.006 + Math.random() * 0.01,
     phase: Math.random() * Math.PI * 2,
-    angle: (Math.random() - 0.5) * 0.5,
-    spin: (Math.random() - 0.5) * 0.012,
-    alpha: 0.14 + Math.random() * 0.18
+    angle: (Math.random() - 0.5) * 0.45,
+    spin: (Math.random() - 0.5) * 0.014,
+    alpha: 0.30 + Math.random() * 0.22
   };
 }
 
 function resetCanvasParticles() {
   if (!bgCanvas || !bgCtx) return;
-  const count = currentTheme === 'sakura' ? 24 : 18;
+  const count = currentTheme === 'sakura' ? 32 : 24;
   bgParticles = [];
   for (let i = 0; i < count; i++) {
     bgParticles.push(createBgParticle(true));
@@ -311,22 +322,49 @@ function drawSakuraPetal(ctx, p) {
   ctx.translate(p.x, p.y);
   ctx.rotate(p.angle);
   ctx.globalAlpha = p.alpha;
+  ctx.shadowColor = 'rgba(236, 72, 153, 0.28)';
+  ctx.shadowBlur = 4;
   const s = p.size;
+
   if (p.kind === 'leaf') {
-    ctx.fillStyle = '#86efac';
+    ctx.fillStyle = '#4ade80';
     ctx.beginPath();
-    ctx.ellipse(0, 0, s * 0.7, s * 0.32, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, s * 0.72, s * 0.34, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(22, 163, 74, 0.45)';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.55, 0);
+    ctx.lineTo(s * 0.55, 0);
+    ctx.stroke();
+  } else if (p.kind === 'blossom') {
+    for (let k = 0; k < 5; k++) {
+      ctx.save();
+      ctx.rotate((k * Math.PI * 2) / 5);
+      const grad = ctx.createRadialGradient(0, -s * 0.25, s * 0.05, 0, -s * 0.35, s * 0.55);
+      grad.addColorStop(0, '#fff1f5');
+      grad.addColorStop(0.55, '#f9a8d4');
+      grad.addColorStop(1, '#ec4899');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.ellipse(0, -s * 0.36, s * 0.22, s * 0.36, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(0, 0, s * 0.14, 0, Math.PI * 2);
     ctx.fill();
   } else {
-    const grad = ctx.createRadialGradient(0, -s * 0.2, s * 0.1, 0, 0, s);
+    const grad = ctx.createRadialGradient(0, -s * 0.2, s * 0.08, 0, 0, s);
     grad.addColorStop(0, '#fff1f5');
-    grad.addColorStop(0.55, '#fbcfe8');
-    grad.addColorStop(1, '#f472b6');
+    grad.addColorStop(0.5, '#f9a8d4');
+    grad.addColorStop(1, '#ec4899');
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.moveTo(0, -s * 0.65);
-    ctx.bezierCurveTo(s * 0.65, -s * 0.55, s * 0.6, s * 0.45, 0, s * 0.72);
-    ctx.bezierCurveTo(-s * 0.6, s * 0.45, -s * 0.65, -s * 0.55, 0, -s * 0.65);
+    ctx.moveTo(0, -s * 0.68);
+    ctx.bezierCurveTo(s * 0.7, -s * 0.55, s * 0.62, s * 0.48, 0, s * 0.76);
+    ctx.bezierCurveTo(-s * 0.62, s * 0.48, -s * 0.7, -s * 0.55, 0, -s * 0.68);
     ctx.fill();
   }
   ctx.restore();
@@ -337,17 +375,19 @@ function drawBitcoinCoin(ctx, p) {
   ctx.translate(p.x, p.y);
   ctx.rotate(p.angle);
   ctx.globalAlpha = p.alpha;
+  ctx.shadowColor = 'rgba(251, 191, 36, 0.5)';
+  ctx.shadowBlur = 7;
   const r = p.size * 0.5;
-  ctx.fillStyle = 'rgba(245, 158, 11, 0.22)';
+  ctx.fillStyle = 'rgba(245, 158, 11, 0.32)';
   ctx.strokeStyle = '#fbbf24';
-  ctx.lineWidth = 1.6;
+  ctx.lineWidth = 1.9;
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = '#fde68a';
-  ctx.font = `bold ${Math.round(r * 1.25)}px system-ui, sans-serif`;
+  ctx.fillStyle = '#fef08a';
+  ctx.font = `bold ${Math.round(r * 1.3)}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('₿', 0, 1);
@@ -359,6 +399,8 @@ function drawPsgEmblem(ctx, p) {
   ctx.translate(p.x, p.y);
   ctx.rotate(p.angle);
   ctx.globalAlpha = p.alpha;
+  ctx.shadowColor = 'rgba(56, 189, 248, 0.45)';
+  ctx.shadowBlur = 6;
   const s = p.size;
   if (psgCanvasImgLoaded && psgCanvasImg.complete && psgCanvasImg.naturalWidth > 0) {
     ctx.drawImage(psgCanvasImg, -s * 0.5, -s * 0.5, s, s);
@@ -366,14 +408,14 @@ function drawPsgEmblem(ctx, p) {
     const r = s * 0.5;
     ctx.fillStyle = '#004170';
     ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     ctx.strokeStyle = '#da291c';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.moveTo(0, -r * 0.62);
     ctx.lineTo(-r * 0.42, r * 0.5);
@@ -441,7 +483,7 @@ document.addEventListener('visibilitychange', () => {
 // 1. Enregistrement du Service Worker
 let swRegistration = null;
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=1.2.0').then((reg) => {
+  navigator.serviceWorker.register('./sw.js?v=1.2.1').then((reg) => {
     swRegistration = reg;
     updatePushUI();
   });
@@ -1331,7 +1373,7 @@ document.getElementById('gcal-refresh-btn').addEventListener('click', () => {
 });
 
 // 6b. Mot doux quotidien & gestion unitaire des briefs (Aujourd'hui & Demain)
-// Correctif V1.2.0 : les phrases à date/fête fixe ne sortent JAMAIS en dehors de leur fenêtre !
+// Correctif V1.2.1 : les phrases à date/fête fixe ne sortent JAMAIS en dehors de leur fenêtre !
 const LOVE_CYCLE_KEY = 'blondinews_love_cycle_v110';
 let lovePhrasesPool = [];
 let briefsState = {}; // { 'YYYY-MM-DD': { includeLove: true, phraseId: number, customText: string|null } }
@@ -1524,7 +1566,7 @@ function renderTodayLoveCard() {
 
 async function loadDailyLovePhrase() {
   try {
-    const res = await fetch('./data/phrases.json?v=1.2.0');
+    const res = await fetch('./data/phrases.json?v=1.2.1');
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     if (data && Array.isArray(data.phrases) && data.phrases.length > 0) {
