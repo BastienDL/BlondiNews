@@ -1,8 +1,8 @@
-# BlondiNews (V0.05)
+# BlondiNews (V0.06)
 
-Application PWA mobile-first affichant vos Notes synchronisées, la Météo (J et J+1), le calendrier du PSG et les notifications matinales configurables.
+Application PWA mobile-first affichant vos Notes synchronisées, votre Google Agenda du jour, la Météo (J et J+1), le calendrier du PSG et vos notifications matinales.
 
-## Nouveautés V0.05
-- **Gestion complète des notes** : ajout, édition, suppression avec bouton **Annuler (Undo)**, auto-suppression à **J+7** avec compte à rebours (`⏳ J-6` → `J-1`) et tag **`📌 À conserver`** (épinglé en haut).
-- **Synchronisation Gist privé GitHub (`notes.json`)** : créez un Personal Access Token (Classic) avec la permission `gist`, collez-le dans **Mode Gestion > 📝 Notes > Synchro GitHub Gist privé**, et l'application crée et synchronise automatiquement votre fichier `notes.json` privé.
-- **Mode Gestion en 3 onglets** (`📝 Notes` | `🔔 Notifs` | `⚙️ App`) pour une navigation mobile sans scroll excessif.
+## Nouveautés V0.06
+- **Google Agenda (OAuth 2.0 lecture seule)** : affiche vos rendez-vous du jour directement depuis votre téléphone (horaires, événements journée entière, lieu, événements passés grisés) sans jamais rien stocker sur GitHub.
+- **Cache local du jour + reconnexion en 1 clic** : si la session Google expire, vos rendez-vous du jour restent lisibles avec un bouton d'actualisation rapide.
+- **Brief matinal complet** : la notification de 7h inclut désormais votre prochain rendez-vous Google Agenda.

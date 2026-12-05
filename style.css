@@ -157,9 +157,15 @@ button:active {
   justify-content: space-between;
   align-items: center;
   gap: 0.5rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.85rem;
 }
 .card-header-row h2 { margin-bottom: 0; }
+
+.divider {
+  border: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  margin: 1rem 0;
+}
 
 /* Notes (Consultation) */
 .note-card {
@@ -237,6 +243,70 @@ button:active {
   padding: 0.2rem 0.55rem;
   border-radius: 999px;
   white-space: nowrap;
+}
+
+/* Google Agenda (Consultation) */
+.cal-events-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.cal-event-item {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-left: 3px solid var(--accent);
+  border-radius: 12px;
+  padding: 0.72rem 0.85rem;
+}
+
+.cal-event-item.past {
+  opacity: 0.55;
+  border-left-color: var(--muted);
+}
+
+.cal-event-item.all-day {
+  border-left-color: var(--success);
+}
+
+.cal-event-time {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 0.2rem;
+}
+
+.cal-event-item.all-day .cal-event-time {
+  color: var(--success);
+}
+
+.cal-event-item.past .cal-event-time {
+  color: var(--muted);
+}
+
+.cal-event-title {
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.35;
+}
+
+.cal-event-loc {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 0.25rem;
+}
+
+.cal-reconnect-box {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.cal-cache-note {
+  font-size: 0.74rem;
+  color: var(--muted);
 }
 
 /* Admin Panel & Tabs */

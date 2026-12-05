@@ -5,15 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0b1120">
   <title>BlondiNews</title>
-  <link rel="manifest" href="manifest.json?v=0.05">
-  <link rel="stylesheet" href="style.css?v=0.05">
+  <link rel="manifest" href="manifest.json?v=0.06">
+  <link rel="stylesheet" href="style.css?v=0.06">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
   <header class="app-header">
     <div class="brand-block">
       <div class="title-row">
         <h1 id="app-title">BlondiNews</h1>
-        <span class="version-badge" id="app-version">V0.05</span>
+        <span class="version-badge" id="app-version">V0.06</span>
       </div>
       <div class="subtitle-row">
         <p id="current-date"></p>
@@ -71,7 +72,7 @@
 
       <div id="admin-notes-list" class="admin-notes-list"></div>
 
-      <!-- Synchronisation Gist privé GitHub (Option 2) -->
+      <!-- Synchronisation Gist privé GitHub -->
       <details class="advanced-box">
         <summary>☁️ Synchro GitHub Gist privé (notes.json)</summary>
         <div class="advanced-content">
@@ -105,7 +106,7 @@
         <div class="toggle-row">
           <div>
             <div class="toggle-title">Brief matinal automatique</div>
-            <div class="toggle-sub">Météo, prochain match PSG & notes actives</div>
+            <div class="toggle-sub">Météo, Agenda, PSG & notes actives</div>
           </div>
           <label class="switch" aria-label="Activer les notifications matinales">
             <input type="checkbox" id="edit-notif-enabled">
@@ -147,9 +148,30 @@
       </div>
     </div>
 
-    <!-- ONGLET 3 : PARAMÈTRES APP -->
+    <!-- ONGLET 3 : PARAMÈTRES APP & GOOGLE AGENDA -->
     <div id="tab-panel-app" class="tab-panel hidden" hidden>
       <div class="admin-section">
+        <div class="notif-header-row">
+          <span class="section-label">📅 Google Agenda (OAuth 2.0)</span>
+          <span id="gcal-status-badge" class="perm-badge">⏳ Non connecté</span>
+        </div>
+        <p class="muted small-text">
+          Lecture directe et privée depuis votre téléphone (aucun événement n'est envoyé sur GitHub).
+        </p>
+        <div class="form-group">
+          <label for="edit-gcal-client-id">ID Client OAuth Google</label>
+          <input type="text" id="edit-gcal-client-id" placeholder="123456789-xxxx.apps.googleusercontent.com" autocomplete="off">
+        </div>
+        <div class="btn-row">
+          <button id="connect-gcal-btn" class="btn-primary" type="button">Connecter Google</button>
+          <button id="disconnect-gcal-btn" class="btn-secondary hidden" hidden type="button">Déconnecter</button>
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <div class="admin-section">
+        <span class="section-label">Paramètres généraux</span>
         <div class="form-group">
           <label for="edit-title">Titre de l'application</label>
           <input type="text" id="edit-title" placeholder="BlondiNews">
@@ -183,6 +205,15 @@
       <div id="notes-display-list" class="notes-display-list"></div>
     </section>
 
+    <!-- Carte Agenda du jour (Google Agenda) -->
+    <section class="card" id="calendar-card">
+      <div class="card-header-row">
+        <h2>Agenda du jour</h2>
+        <button id="gcal-refresh-btn" class="btn-mini hidden" hidden type="button" title="Actualiser Google Agenda">🔄 Actualiser</button>
+      </div>
+      <div id="calendar-content" class="muted">Configurez votre ID Client Google dans Mode Gestion → ⚙️ App.</div>
+    </section>
+
     <section class="card" id="weather-card">
       <h2>Météo (<span id="weather-city">Orléans</span>)</h2>
       <div id="weather-content" class="loading">Chargement...</div>
@@ -192,15 +223,10 @@
       <h2>Calendrier PSG</h2>
       <div id="psg-content" class="loading">Chargement...</div>
     </section>
-
-    <section class="card" id="calendar-card">
-      <h2>Agenda du jour</h2>
-      <p class="muted">Connexion Google Agenda prévue pour la prochaine version.</p>
-    </section>
   </main>
 
   <footer class="app-footer">
-    <span>BlondiNews • V0.05</span>
+    <span>BlondiNews • V0.06</span>
   </footer>
 
   <!-- Bottom-sheet Mot de passe (Mode Gestion) -->
@@ -238,6 +264,6 @@
     <button id="toast-action" class="toast-action hidden" hidden type="button">Annuler</button>
   </div>
 
-  <script src="app.js?v=0.05"></script>
+  <script src="app.js?v=0.06"></script>
 </body>
 </html>

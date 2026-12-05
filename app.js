@@ -1,7 +1,10 @@
-// BlondiNews - V0.05
-const APP_VERSION = 'V0.05';
+// BlondiNews - V0.06
+const APP_VERSION = 'V0.06';
 const NOTE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 jours
 const GIST_FILENAME = 'notes.json';
+const GCAL_SCOPE = 'https://www.googleapis.com/auth/calendar.readonly';
+const GCAL_TOKEN_KEY = 'blondinews_gcal_token';
+const GCAL_CACHE_KEY = 'blondinews_gcal_cache';
 
 // Utilitaires d'affichage
 function showEl(el) {
@@ -52,13 +55,13 @@ document.getElementById('toast-action').addEventListener('click', () => {
 // 1. Enregistrement du Service Worker
 let swRegistration = null;
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=0.05').then((reg) => {
+  navigator.serviceWorker.register('./sw.js?v=0.06').then((reg) => {
     swRegistration = reg;
     updatePushUI();
   });
 }
 
-// 2. Configuration locale (notifications à 07:00 par défaut + Gist privé)
+// 2. Configuration locale (notifications à 07:00 + Gist privé + Google Agenda)
 const DEFAULT_CONFIG = {
   title: 'BlondiNews',
   city: 'Orléans',
@@ -68,7 +71,8 @@ const DEFAULT_CONFIG = {
   notifTime: '07:00',
   vapidPublicKey: '',
   gistToken: '',
-  gistId: ''
+  gistId: '',
+  gcalClientId: ''
 };
 
 function isValidTimeFormat(value) {
@@ -98,7 +102,8 @@ function saveConfig(partial) {
     notifTime: isValidTimeFormat(next.notifTime) ? next.notifTime : DEFAULT_CONFIG.notifTime,
     vapidPublicKey: (next.vapidPublicKey || '').trim(),
     gistToken: (next.gistToken || '').trim(),
-    gistId: (next.gistId || '').trim()
+    gistId: (next.gistId || '').trim(),
+    gcalClientId: (next.gcalClientId || '').trim()
   };
   localStorage.setItem('blondinews_config', JSON.stringify(sanitized));
   return sanitized;
@@ -120,12 +125,12 @@ function applyConfig() {
 
   document.getElementById('edit-gist-token').value = cfg.gistToken;
   document.getElementById('edit-gist-id').value = cfg.gistId;
-  const disconnectBtn = document.getElementById('disconnect-gist-btn');
-  if (cfg.gistToken && cfg.gistId) {
-    showEl(disconnectBtn);
-  } else {
-    hideEl(disconnectBtn);
-  }
+  const disconnectGistBtn = document.getElementById('disconnect-gist-btn');
+  if (cfg.gistToken && cfg.gistId) showEl(disconnectGistBtn);
+  else hideEl(disconnectGistBtn);
+
+  document.getElementById('edit-gcal-client-id').value = cfg.gcalClientId;
+  updateGoogleCalendarStatusUI();
 
   const pill = document.getElementById('notif-pill');
   if (cfg.notifEnabled) {
@@ -307,7 +312,6 @@ function loadLocalNotes() {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) return parsed;
     }
-    // Migration douce depuis l'ancienne Note du jour V0.04 si présente
     const legacy = JSON.parse(localStorage.getItem('blondinews_note') || 'null');
     if (legacy && legacy.text) {
       const migrated = [{
@@ -364,9 +368,7 @@ async function syncNotesFromGist() {
         notes = sortNotes(active);
         saveLocalNotes();
         renderNotes();
-        if (purgedCount > 0) {
-          await pushNotesToGist();
-        }
+        if (purgedCount > 0) await pushNotesToGist();
       }
     }
     updateGistStatusUI('☁️ Synchronisé avec Gist');
@@ -453,7 +455,6 @@ function renderNotes() {
   const countBadge = document.getElementById('notes-count-badge');
   const adminList = document.getElementById('admin-notes-list');
 
-  // 1. Mode Consultation (lecture seule)
   displayList.innerHTML = '';
   if (sorted.length === 0) {
     hideEl(notesCard);
@@ -482,7 +483,6 @@ function renderNotes() {
     showEl(notesCard);
   }
 
-  // 2. Mode Gestion (édition / suppression)
   adminList.innerHTML = '';
   if (sorted.length === 0) {
     const empty = document.createElement('p');
@@ -617,7 +617,300 @@ document.getElementById('disconnect-gist-btn').addEventListener('click', () => {
   showToast('Gist déconnecté (notes gardées en local)');
 });
 
-// 6. Notifications matinales (07:00 par défaut, modifiables en Mode Gestion)
+// 6. Google Agenda (OAuth 2.0 GIS + Google Calendar API v3, 100% privé côté client)
+let gcalTokenClient = null;
+let latestCalendarSummary = '';
+
+function getTodayDateKey() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+function getStoredGcalToken() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(GCAL_TOKEN_KEY) || 'null');
+    if (raw && raw.accessToken && raw.expiresAt > Date.now() + 60000) {
+      return raw.accessToken;
+    }
+  } catch {}
+  return null;
+}
+
+function saveGcalToken(accessToken, expiresInSec) {
+  const expiresAt = Date.now() + (Number(expiresInSec || 3500) * 1000);
+  localStorage.setItem(GCAL_TOKEN_KEY, JSON.stringify({ accessToken, expiresAt }));
+}
+
+function clearGcalSession() {
+  localStorage.removeItem(GCAL_TOKEN_KEY);
+  localStorage.removeItem(GCAL_CACHE_KEY);
+  latestCalendarSummary = '';
+}
+
+function getCachedTodayEvents() {
+  try {
+    const cached = JSON.parse(localStorage.getItem(GCAL_CACHE_KEY) || 'null');
+    if (cached && cached.dateKey === getTodayDateKey() && Array.isArray(cached.events)) {
+      return cached;
+    }
+  } catch {}
+  return null;
+}
+
+function saveCachedTodayEvents(events) {
+  localStorage.setItem(GCAL_CACHE_KEY, JSON.stringify({
+    dateKey: getTodayDateKey(),
+    updatedAt: Date.now(),
+    events
+  }));
+}
+
+function updateGoogleCalendarStatusUI() {
+  const cfg = getConfig();
+  const badge = document.getElementById('gcal-status-badge');
+  const disconnectBtn = document.getElementById('disconnect-gcal-btn');
+  const refreshBtn = document.getElementById('gcal-refresh-btn');
+  const hasToken = Boolean(getStoredGcalToken());
+
+  if (!cfg.gcalClientId) {
+    if (badge) {
+      badge.textContent = '⏳ Non configuré';
+      badge.className = 'perm-badge';
+    }
+    hideEl(disconnectBtn);
+    hideEl(refreshBtn);
+    return;
+  }
+
+  showEl(disconnectBtn);
+  showEl(refreshBtn);
+  if (badge) {
+    if (hasToken) {
+      badge.textContent = '✅ Connecté';
+      badge.className = 'perm-badge granted';
+    } else {
+      badge.textContent = '🔑 Session à actualiser';
+      badge.className = 'perm-badge';
+    }
+  }
+}
+
+function formatEventTimeRange(ev) {
+  if (ev.start && ev.start.date && !ev.start.dateTime) {
+    return { label: 'Journée entière', isAllDay: true, isPast: false };
+  }
+  const start = new Date(ev.start.dateTime);
+  const end = ev.end && ev.end.dateTime ? new Date(ev.end.dateTime) : null;
+  const fmt = (d) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const label = end ? `${fmt(start)} – ${fmt(end)}` : fmt(start);
+  const isPast = end ? end.getTime() < Date.now() : start.getTime() < Date.now();
+  return { label, isAllDay: false, isPast };
+}
+
+function renderCalendarEvents(events, fromCache = false, cachedAt = null) {
+  const container = document.getElementById('calendar-content');
+  container.innerHTML = '';
+
+  if (!events || events.length === 0) {
+    latestCalendarSummary = '📅 Agenda libre';
+    const empty = document.createElement('p');
+    empty.className = 'muted';
+    empty.textContent = "Aucun rendez-vous prévu aujourd'hui ✨";
+    container.appendChild(empty);
+  } else {
+    const first = events[0];
+    const firstInfo = formatEventTimeRange(first);
+    const extra = events.length > 1 ? ` (+${events.length - 1})` : '';
+    latestCalendarSummary = `📅 ${firstInfo.isAllDay ? 'Journée' : firstInfo.label.split(' ')[0]} ${first.summary || 'RDV'}${extra}`;
+
+    const list = document.createElement('div');
+    list.className = 'cal-events-list';
+
+    events.forEach((ev) => {
+      const info = formatEventTimeRange(ev);
+      const item = document.createElement('article');
+      item.className = `cal-event-item${info.isAllDay ? ' all-day' : ''}${info.isPast ? ' past' : ''}`;
+
+      const timeEl = document.createElement('div');
+      timeEl.className = 'cal-event-time';
+      timeEl.textContent = info.label;
+
+      const titleEl = document.createElement('div');
+      titleEl.className = 'cal-event-title';
+      titleEl.textContent = ev.summary || '(Sans titre)';
+
+      item.appendChild(timeEl);
+      item.appendChild(titleEl);
+
+      if (ev.location) {
+        const locEl = document.createElement('div');
+        locEl.className = 'cal-event-loc';
+        locEl.textContent = `📍 ${ev.location}`;
+        item.appendChild(locEl);
+      }
+      list.appendChild(item);
+    });
+    container.appendChild(list);
+  }
+
+  if (fromCache) {
+    const box = document.createElement('div');
+    box.className = 'cal-reconnect-box';
+    if (cachedAt) {
+      const note = document.createElement('span');
+      note.className = 'cal-cache-note';
+      note.textContent = `Dernière synchro : ${new Date(cachedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
+      box.appendChild(note);
+    }
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-secondary';
+    btn.textContent = '🔑 Actualiser Google Agenda';
+    btn.addEventListener('click', () => connectGoogleCalendar(''));
+    box.appendChild(btn);
+    container.appendChild(box);
+  }
+}
+
+async function fetchGoogleCalendarToday(accessToken) {
+  const container = document.getElementById('calendar-content');
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+  const endOfDay = new Date();
+  endOfDay.setHours(23, 59, 59, 999);
+
+  const params = new URLSearchParams({
+    timeMin: startOfDay.toISOString(),
+    timeMax: endOfDay.toISOString(),
+    singleEvents: 'true',
+    orderBy: 'startTime',
+    maxResults: '15'
+  });
+
+  try {
+    const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events?${params.toString()}`, {
+      headers: { Authorization: `Bearer ${accessToken}` }
+    });
+    if (res.status === 401) {
+      localStorage.removeItem(GCAL_TOKEN_KEY);
+      updateGoogleCalendarStatusUI();
+      loadGoogleCalendar();
+      return false;
+    }
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const events = Array.isArray(data.items) ? data.items : [];
+    saveCachedTodayEvents(events);
+    renderCalendarEvents(events, false);
+    updateGoogleCalendarStatusUI();
+    return true;
+  } catch {
+    const cached = getCachedTodayEvents();
+    if (cached) {
+      renderCalendarEvents(cached.events, true, cached.updatedAt);
+    } else {
+      container.textContent = 'Impossible de charger Google Agenda.';
+    }
+    return false;
+  }
+}
+
+function connectGoogleCalendar(promptType = 'consent') {
+  const cfg = getConfig();
+  if (!cfg.gcalClientId) {
+    showToast('Renseignez d’abord votre ID Client Google');
+    return;
+  }
+  if (!window.google || !google.accounts || !google.accounts.oauth2) {
+    showToast('Service Google en cours de chargement, réessayez dans 2s');
+    return;
+  }
+
+  gcalTokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: cfg.gcalClientId,
+    scope: GCAL_SCOPE,
+    callback: async (tokenResponse) => {
+      if (tokenResponse.error) {
+        showToast('Connexion Google annulée ou refusée');
+        return;
+      }
+      saveGcalToken(tokenResponse.access_token, tokenResponse.expires_in);
+      updateGoogleCalendarStatusUI();
+      const ok = await fetchGoogleCalendarToday(tokenResponse.access_token);
+      if (ok) showToast('Google Agenda synchronisé ✓');
+    }
+  });
+
+  gcalTokenClient.requestAccessToken({ prompt: promptType });
+}
+
+async function loadGoogleCalendar() {
+  const cfg = getConfig();
+  const container = document.getElementById('calendar-content');
+  updateGoogleCalendarStatusUI();
+
+  if (!cfg.gcalClientId) {
+    container.innerHTML = '<span class="muted">Configurez votre ID Client Google dans Mode Gestion → ⚙️ App.</span>';
+    return;
+  }
+
+  const token = getStoredGcalToken();
+  if (token) {
+    container.innerHTML = '<span class="loading">Chargement de votre agenda...</span>';
+    await fetchGoogleCalendarToday(token);
+    return;
+  }
+
+  const cached = getCachedTodayEvents();
+  if (cached) {
+    renderCalendarEvents(cached.events, true, cached.updatedAt);
+  } else {
+    container.innerHTML = '';
+    const msg = document.createElement('p');
+    msg.className = 'muted';
+    msg.textContent = 'Connectez votre compte Google pour afficher vos rendez-vous du jour.';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-primary';
+    btn.style.marginTop = '0.75rem';
+    btn.textContent = '📅 Connecter Google Agenda';
+    btn.addEventListener('click', () => connectGoogleCalendar('consent'));
+    container.appendChild(msg);
+    container.appendChild(btn);
+  }
+}
+
+document.getElementById('connect-gcal-btn').addEventListener('click', () => {
+  const clientId = document.getElementById('edit-gcal-client-id').value.trim();
+  if (!clientId) {
+    showToast('Collez votre ID Client OAuth Google');
+    return;
+  }
+  saveConfig({ gcalClientId: clientId });
+  applyConfig();
+  connectGoogleCalendar('consent');
+});
+
+document.getElementById('disconnect-gcal-btn').addEventListener('click', () => {
+  clearGcalSession();
+  saveConfig({ gcalClientId: '' });
+  applyConfig();
+  loadGoogleCalendar();
+  showToast('Google Agenda déconnecté');
+});
+
+document.getElementById('gcal-refresh-btn').addEventListener('click', () => {
+  const token = getStoredGcalToken();
+  if (token) {
+    fetchGoogleCalendarToday(token).then((ok) => {
+      if (ok) showToast('Agenda actualisé ✓');
+    });
+  } else {
+    connectGoogleCalendar('');
+  }
+});
+
+// 7. Notifications matinales (07:00 par défaut, modifiables en Mode Gestion)
 let latestWeatherSummary = '';
 let latestPsgSummary = '';
 let currentSubscriptionJson = '';
@@ -661,11 +954,12 @@ async function ensureNotificationPermission() {
 function buildMorningBriefBody() {
   const parts = [];
   if (latestWeatherSummary) parts.push(latestWeatherSummary);
+  if (latestCalendarSummary) parts.push(latestCalendarSummary);
   if (latestPsgSummary) parts.push(latestPsgSummary);
   const sorted = sortNotes(notes);
   if (sorted.length > 0) {
     const first = sorted[0].text;
-    const shortNote = first.length > 60 ? first.slice(0, 57) + '...' : first;
+    const shortNote = first.length > 55 ? first.slice(0, 52) + '...' : first;
     const extra = sorted.length > 1 ? ` (+${sorted.length - 1})` : '';
     parts.push(`📝 ${shortNote}${extra}`);
   }
@@ -806,12 +1100,12 @@ document.getElementById('copy-sub-btn').addEventListener('click', async () => {
   }
 });
 
-// 7. Date du jour
+// 8. Date du jour
 document.getElementById('current-date').textContent = new Date().toLocaleDateString('fr-FR', {
   weekday: 'long', day: 'numeric', month: 'long'
 });
 
-// 8. Météo via Open-Meteo
+// 9. Météo via Open-Meteo
 const WEATHER_CODES = {
   0: ['☀️', 'Ensoleillé'], 1: ['🌤️', 'Peu nuageux'], 2: ['⛅', 'Nuageux'],
   3: ['☁️', 'Couvert'], 45: ['🌫️', 'Brouillard'], 48: ['🌫️', 'Brouillard'],
@@ -851,7 +1145,7 @@ async function loadWeather() {
   }
 }
 
-// 9. Calendrier PSG
+// 10. Calendrier PSG
 async function loadPSG() {
   const container = document.getElementById('psg-content');
   try {
@@ -900,7 +1194,7 @@ notes = sortNotes(initialPurge.active);
 saveLocalNotes();
 renderNotes();
 
-Promise.all([loadWeather(), loadPSG(), syncNotesFromGist()]).then(() => {
+Promise.all([loadWeather(), loadPSG(), syncNotesFromGist(), loadGoogleCalendar()]).then(() => {
   checkLocalMorningSchedule();
 });
 setInterval(checkLocalMorningSchedule, 60000);
