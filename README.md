@@ -1,10 +1,9 @@
-# BlondiNews — Version 1.1.1
+# BlondiNews — Version 1.2.0
 
-Cockpit PWA personnel néon conçu pour Angélique & Bastien.
+Cockpit PWA personnel avec double thème switchable en 1 clic dès le mode Consultation.
 
-## Nouveautés V1.1.1
-- **Cockpit HUD déplié par défaut** à l'ouverture de l'application.
-- **Statut « 🛏️ Je dors »** ajouté (avec suggestion automatique entre 23h et 7h).
-- **Édition unitaire des briefs (Aujourd'hui & Demain)** : switch 💌 Mot doux indépendant, tirage de phrase indépendant, édition manuelle du texte, copie et réinitialisation, synchronisés dans `briefs.json` sur Gist privé.
-- **Notifications aérées** : saut d'une ligne (`\n\n`) entre chaque bloc d'information.
-- **Correctifs** : exclusion stricte des phrases à date fixe hors de leur fenêtre, affichage propre `⭐ LDC` / `⭐ 𝗟𝗗𝗖` sans astérisques bruts, vraie météo de demain et recalcul PSG `< 48h` pour le brief de demain.
+## Nouveautés V1.2.0
+- **Double thème local (`⚡ HUD Néon` / `🌸 Sakura`)** : switch instantané dans la barre du haut (accessible en mode Consultation), mémorisé indépendamment sur chaque téléphone.
+- **Thème Sakura (Angélique)** : palette porcelaine & rose poudré, cartes translucides en verre dépoli, textes prune ultra-lisibles et `<canvas>` animé de pétales et feuilles de cerisier qui tombent en douceur.
+- **Thème HUD Néon (Bastien)** : design sombre futuriste enrichi d'un `<canvas>` animé de **Bitcoins (₿)** et de **logos du PSG** qui dérivent en arrière-plan.
+- **Économie de batterie** : pause automatique des animations canvas dès que l'application passe en arrière-plan.

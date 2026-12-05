@@ -3,19 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0b1120">
+  <meta id="meta-theme-color" name="theme-color" content="#0b1120">
   <meta name="color-scheme" content="dark">
   <title>BlondiNews</title>
-  <link rel="manifest" href="manifest.json?v=1.1.1">
-  <link rel="stylesheet" href="style.css?v=1.1.1">
+  <link rel="manifest" href="manifest.json?v=1.2.0">
+  <link rel="stylesheet" href="style.css?v=1.2.0">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
+  <canvas id="bg-canvas" class="bg-canvas" aria-hidden="true"></canvas>
   <header class="app-header">
     <div class="brand-block">
       <div class="title-row">
         <h1 id="app-title">BlondiNews</h1>
-        <span class="version-badge" id="app-version">V1.1.1</span>
+        <span class="version-badge" id="app-version">V1.2.0</span>
       </div>
       <div class="subtitle-row">
         <p id="current-date"></p>
@@ -24,6 +25,7 @@
     </div>
     <div class="header-actions">
       <button id="install-btn" class="btn-install" type="button" title="Installer BlondiNews">⬇ Installer</button>
+      <button id="theme-toggle-btn" class="btn-icon" type="button" aria-label="Changer de thème" title="Changer de thème (HUD / Sakura)">🌸</button>
       <button id="config-btn" class="btn-icon" type="button" aria-label="Configuration" title="Mode Gestion">
         <span>⚙️</span>
         <span id="admin-dot" class="status-dot hidden" hidden></span>
@@ -42,7 +44,7 @@
     </div>
 
     <div id="cockpit-body" class="cockpit-body">
-      <img src="icons/cockpit-hud.jpg?v=1.1.1" alt="Cockpit holographique BlondiNews" class="cockpit-img">
+      <img src="icons/cockpit-hud.jpg?v=1.2.0" alt="Cockpit holographique BlondiNews" class="cockpit-img">
       <div class="cockpit-hud-overlay">
         <div class="hud-clock-ring">
           <span id="hud-clock" class="hud-clock-time">--:--</span>
@@ -359,7 +361,7 @@
   </main>
 
   <footer class="app-footer">
-    <span>BlondiNews • V1.1.1</span>
+    <span>BlondiNews • V1.2.0</span>
   </footer>
 
   <!-- Bottom-sheet Mot de passe (Mode Gestion) -->
@@ -397,6 +399,6 @@
     <button id="toast-action" class="toast-action hidden" hidden type="button">Annuler</button>
   </div>
 
-  <script src="app.js?v=1.1.1"></script>
+  <script src="app.js?v=1.2.0"></script>
 </body>
 </html>

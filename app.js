@@ -1,5 +1,5 @@
-// BlondiNews - V1.1.1
-const APP_VERSION = 'V1.1.1';
+// BlondiNews - V1.2.0
+const APP_VERSION = 'V1.2.0';
 const NOTE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 jours
 const GIST_FILENAME = 'notes.json';
 const GIST_STATUS_FILENAME = 'status.json';
@@ -199,10 +199,249 @@ function renderBlondiStatus() {
   }
 }
 
+
+// 0c. Système de thèmes (HUD Néon / Sakura) + Canvas animé d'arrière-plan
+const THEME_STORAGE_KEY = 'blondinews_theme_v120';
+let currentTheme = 'hud';
+
+function getSavedTheme() {
+  try {
+    const t = localStorage.getItem(THEME_STORAGE_KEY);
+    if (t === 'sakura' || t === 'hud') return t;
+  } catch {}
+  return 'hud';
+}
+
+function applyTheme(themeName, silent = true) {
+  currentTheme = themeName === 'sakura' ? 'sakura' : 'hud';
+  document.documentElement.setAttribute('data-theme', currentTheme);
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, currentTheme);
+  } catch {}
+
+  const metaTheme = document.getElementById('meta-theme-color');
+  if (metaTheme) {
+    metaTheme.setAttribute('content', currentTheme === 'sakura' ? '#fff5f8' : '#0b1120');
+  }
+
+  const toggleBtn = document.getElementById('theme-toggle-btn');
+  if (toggleBtn) {
+    toggleBtn.textContent = currentTheme === 'sakura' ? '⚡' : '🌸';
+    toggleBtn.title = currentTheme === 'sakura' ? 'Passer au thème HUD Néon' : 'Passer au thème Sakura';
+    toggleBtn.setAttribute('aria-label', toggleBtn.title);
+  }
+
+  resetCanvasParticles();
+  if (!silent) {
+    showToast(currentTheme === 'sakura' ? 'Thème Sakura activé 🌸' : 'Thème HUD Néon activé ⚡');
+  }
+}
+
+document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+  applyTheme(currentTheme === 'sakura' ? 'hud' : 'sakura', false);
+});
+
+// Moteur Canvas arrière-plan (Sakura : pétales/feuilles de cerisier | HUD : Bitcoin + logos PSG)
+const bgCanvas = document.getElementById('bg-canvas');
+const bgCtx = bgCanvas ? bgCanvas.getContext('2d') : null;
+let bgParticles = [];
+let bgRafId = null;
+let bgWidth = window.innerWidth;
+let bgHeight = window.innerHeight;
+
+const psgCanvasImg = new Image();
+let psgCanvasImgLoaded = false;
+psgCanvasImg.onload = () => { psgCanvasImgLoaded = true; };
+psgCanvasImg.src = 'https://crests.football-data.org/524.png';
+
+function resizeBgCanvas() {
+  if (!bgCanvas || !bgCtx) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  bgWidth = window.innerWidth;
+  bgHeight = window.innerHeight;
+  bgCanvas.width = Math.floor(bgWidth * dpr);
+  bgCanvas.height = Math.floor(bgHeight * dpr);
+  bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function createBgParticle(randomY = false) {
+  if (currentTheme === 'sakura') {
+    const isLeaf = Math.random() < 0.25;
+    return {
+      kind: isLeaf ? 'leaf' : 'petal',
+      x: Math.random() * bgWidth,
+      y: randomY ? Math.random() * bgHeight : -24 - Math.random() * 60,
+      size: isLeaf ? (9 + Math.random() * 7) : (10 + Math.random() * 9),
+      speedY: 0.45 + Math.random() * 0.75,
+      swayAmp: 0.4 + Math.random() * 0.9,
+      swayFreq: 0.008 + Math.random() * 0.012,
+      phase: Math.random() * Math.PI * 2,
+      angle: Math.random() * Math.PI * 2,
+      spin: (Math.random() - 0.5) * 0.025,
+      alpha: 0.32 + Math.random() * 0.42
+    };
+  }
+  const isBtc = Math.random() < 0.52;
+  return {
+    kind: isBtc ? 'btc' : 'psg',
+    x: Math.random() * bgWidth,
+    y: randomY ? Math.random() * bgHeight : -34 - Math.random() * 80,
+    size: 16 + Math.random() * 14,
+    speedY: 0.45 + Math.random() * 0.75,
+    swayAmp: 0.25 + Math.random() * 0.55,
+    swayFreq: 0.006 + Math.random() * 0.009,
+    phase: Math.random() * Math.PI * 2,
+    angle: (Math.random() - 0.5) * 0.5,
+    spin: (Math.random() - 0.5) * 0.012,
+    alpha: 0.14 + Math.random() * 0.18
+  };
+}
+
+function resetCanvasParticles() {
+  if (!bgCanvas || !bgCtx) return;
+  const count = currentTheme === 'sakura' ? 24 : 18;
+  bgParticles = [];
+  for (let i = 0; i < count; i++) {
+    bgParticles.push(createBgParticle(true));
+  }
+}
+
+function drawSakuraPetal(ctx, p) {
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(p.angle);
+  ctx.globalAlpha = p.alpha;
+  const s = p.size;
+  if (p.kind === 'leaf') {
+    ctx.fillStyle = '#86efac';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s * 0.7, s * 0.32, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    const grad = ctx.createRadialGradient(0, -s * 0.2, s * 0.1, 0, 0, s);
+    grad.addColorStop(0, '#fff1f5');
+    grad.addColorStop(0.55, '#fbcfe8');
+    grad.addColorStop(1, '#f472b6');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(0, -s * 0.65);
+    ctx.bezierCurveTo(s * 0.65, -s * 0.55, s * 0.6, s * 0.45, 0, s * 0.72);
+    ctx.bezierCurveTo(-s * 0.6, s * 0.45, -s * 0.65, -s * 0.55, 0, -s * 0.65);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawBitcoinCoin(ctx, p) {
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(p.angle);
+  ctx.globalAlpha = p.alpha;
+  const r = p.size * 0.5;
+  ctx.fillStyle = 'rgba(245, 158, 11, 0.22)';
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#fde68a';
+  ctx.font = `bold ${Math.round(r * 1.25)}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('₿', 0, 1);
+  ctx.restore();
+}
+
+function drawPsgEmblem(ctx, p) {
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(p.angle);
+  ctx.globalAlpha = p.alpha;
+  const s = p.size;
+  if (psgCanvasImgLoaded && psgCanvasImg.complete && psgCanvasImg.naturalWidth > 0) {
+    ctx.drawImage(psgCanvasImg, -s * 0.5, -s * 0.5, s, s);
+  } else {
+    const r = s * 0.5;
+    ctx.fillStyle = '#004170';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = '#da291c';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.62);
+    ctx.lineTo(-r * 0.42, r * 0.5);
+    ctx.moveTo(0, -r * 0.62);
+    ctx.lineTo(r * 0.42, r * 0.5);
+    ctx.moveTo(-r * 0.25, r * 0.12);
+    ctx.lineTo(r * 0.25, r * 0.12);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function animateBgCanvas() {
+  if (!bgCanvas || !bgCtx || document.hidden) {
+    bgRafId = null;
+    return;
+  }
+  bgCtx.clearRect(0, 0, bgWidth, bgHeight);
+
+  for (let i = 0; i < bgParticles.length; i++) {
+    const p = bgParticles[i];
+    p.y += p.speedY;
+    p.phase += p.swayFreq;
+    p.x += Math.sin(p.phase) * p.swayAmp;
+    p.angle += p.spin;
+
+    if (p.y > bgHeight + 36) {
+      bgParticles[i] = createBgParticle(false);
+      continue;
+    }
+    if (p.x < -36) p.x = bgWidth + 24;
+    if (p.x > bgWidth + 36) p.x = -24;
+
+    if (currentTheme === 'sakura') {
+      drawSakuraPetal(bgCtx, p);
+    } else if (p.kind === 'btc') {
+      drawBitcoinCoin(bgCtx, p);
+    } else {
+      drawPsgEmblem(bgCtx, p);
+    }
+  }
+
+  bgRafId = requestAnimationFrame(animateBgCanvas);
+}
+
+function startBgCanvas() {
+  if (!bgCanvas || !bgCtx) return;
+  resizeBgCanvas();
+  if (bgParticles.length === 0) resetCanvasParticles();
+  if (!bgRafId && !document.hidden) {
+    bgRafId = requestAnimationFrame(animateBgCanvas);
+  }
+}
+
+window.addEventListener('resize', resizeBgCanvas);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && bgRafId) {
+    cancelAnimationFrame(bgRafId);
+    bgRafId = null;
+  } else if (!document.hidden && !bgRafId) {
+    startBgCanvas();
+  }
+});
+
 // 1. Enregistrement du Service Worker
 let swRegistration = null;
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=1.1.1').then((reg) => {
+  navigator.serviceWorker.register('./sw.js?v=1.2.0').then((reg) => {
     swRegistration = reg;
     updatePushUI();
   });
@@ -1092,7 +1331,7 @@ document.getElementById('gcal-refresh-btn').addEventListener('click', () => {
 });
 
 // 6b. Mot doux quotidien & gestion unitaire des briefs (Aujourd'hui & Demain)
-// Correctif V1.1.1 : les phrases à date/fête fixe ne sortent JAMAIS en dehors de leur fenêtre !
+// Correctif V1.2.0 : les phrases à date/fête fixe ne sortent JAMAIS en dehors de leur fenêtre !
 const LOVE_CYCLE_KEY = 'blondinews_love_cycle_v110';
 let lovePhrasesPool = [];
 let briefsState = {}; // { 'YYYY-MM-DD': { includeLove: true, phraseId: number, customText: string|null } }
@@ -1285,7 +1524,7 @@ function renderTodayLoveCard() {
 
 async function loadDailyLovePhrase() {
   try {
-    const res = await fetch('./data/phrases.json?v=1.1.1');
+    const res = await fetch('./data/phrases.json?v=1.2.0');
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     if (data && Array.isArray(data.phrases) && data.phrases.length > 0) {
@@ -1871,6 +2110,8 @@ hideEl(authModal);
 hideEl(authError);
 hideEl(installModal);
 
+applyTheme(getSavedTheme(), true);
+startBgCanvas();
 briefsState = loadBriefsState();
 pruneOldBriefsState();
 blondiStatus = loadLocalStatus();

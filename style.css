@@ -1121,7 +1121,7 @@ textarea {
 .muted, .loading { color: var(--muted); font-size: 0.9rem; }
 
 
-/* Brief Editor Cards (V1.1.1) */
+/* Brief Editor Cards (V1.2.0) */
 .brief-editor-card {
   background: rgba(11, 17, 32, 0.72);
   border: 1px solid rgba(56, 189, 248, 0.25);
@@ -1194,4 +1194,296 @@ textarea {
   background: rgba(56, 189, 248, 0.2);
   border-color: rgba(56, 189, 248, 0.5);
   color: #e0f2fe;
+}
+
+
+/* Background Canvas (Bitcoin+PSG in HUD / Sakura Petals in Sakura) */
+.bg-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app-header, .cockpit-card, .admin-card, main, .app-footer {
+  position: relative;
+  z-index: 1;
+}
+
+/* ==========================================================================
+   THÈME SAKURA (Girly, fleuri, rosé, épuré, transparence) — V1.2.0
+   ========================================================================== */
+[data-theme="sakura"] {
+  color-scheme: light;
+  --bg: #fff5f8;
+  --card: rgba(255, 255, 255, 0.72);
+  --card-solid: #fff9fb;
+  --card-border: rgba(244, 114, 182, 0.28);
+  --card-glow: 0 8px 28px rgba(219, 39, 119, 0.09), 0 2px 10px rgba(244, 114, 182, 0.08);
+  --text: #3b1d2e;
+  --muted: #7e5268;
+  --accent: #e11d74;
+  --accent-soft: rgba(244, 114, 182, 0.18);
+  --success: #059669;
+  --warn: #d97706;
+  --psg-red: #db2777;
+}
+
+[data-theme="sakura"] body {
+  background-color: #fff5f8;
+  background-image:
+    radial-gradient(circle at 20% 0%, rgba(251, 207, 232, 0.65), transparent 52%),
+    radial-gradient(circle at 88% 30%, rgba(254, 215, 226, 0.55), transparent 48%),
+    radial-gradient(circle at 50% 100%, rgba(252, 231, 243, 0.75), transparent 55%);
+  color: var(--text);
+}
+
+[data-theme="sakura"] .app-header h1 {
+  color: #4a1533;
+  text-shadow: 0 2px 12px rgba(244, 114, 182, 0.25);
+}
+
+[data-theme="sakura"] .version-badge {
+  background: linear-gradient(135deg, #f472b6, #ec4899);
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(236, 72, 153, 0.3);
+}
+
+[data-theme="sakura"] .notif-pill {
+  color: #047857;
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+[data-theme="sakura"] .btn-icon {
+  background: rgba(255, 255, 255, 0.82);
+  border-color: rgba(244, 114, 182, 0.32);
+  color: #4a1533;
+  box-shadow: 0 4px 12px rgba(236, 72, 153, 0.1);
+}
+
+[data-theme="sakura"] .btn-install,
+[data-theme="sakura"] .btn-primary {
+  background: linear-gradient(135deg, #f472b6, #e11d74);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(225, 29, 116, 0.28);
+}
+
+[data-theme="sakura"] .btn-secondary {
+  background: rgba(255, 255, 255, 0.85);
+  color: #4a1533;
+  border: 1px solid rgba(244, 114, 182, 0.38);
+}
+
+[data-theme="sakura"] .btn-mini {
+  background: rgba(255, 255, 255, 0.82);
+  color: #4a1533;
+  border-color: rgba(244, 114, 182, 0.32);
+}
+
+[data-theme="sakura"] .btn-mini.primary-mini {
+  background: rgba(244, 114, 182, 0.22);
+  border-color: rgba(225, 29, 116, 0.42);
+  color: #831843;
+}
+
+[data-theme="sakura"] .btn-mini.danger,
+[data-theme="sakura"] .btn-small {
+  background: rgba(225, 29, 72, 0.12);
+  border-color: rgba(225, 29, 72, 0.32);
+  color: #be123c;
+}
+
+[data-theme="sakura"] .card {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-color: rgba(244, 114, 182, 0.28);
+}
+
+[data-theme="sakura"] .cockpit-card {
+  background: linear-gradient(160deg, rgba(252, 231, 243, 0.82), rgba(255, 255, 255, 0.72) 60%);
+  border-color: rgba(244, 114, 182, 0.4);
+}
+
+[data-theme="sakura"] .cockpit-tag {
+  color: #be185d;
+  background: rgba(244, 114, 182, 0.2);
+  border-color: rgba(244, 114, 182, 0.4);
+}
+
+[data-theme="sakura"] .status-pill {
+  color: #831843;
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(244, 114, 182, 0.42);
+  box-shadow: 0 2px 10px rgba(236, 72, 153, 0.14);
+}
+
+[data-theme="sakura"] .cockpit-body {
+  border-color: rgba(244, 114, 182, 0.38);
+}
+
+[data-theme="sakura"] .cockpit-hud-overlay {
+  background: linear-gradient(to top, rgba(74, 21, 51, 0.84) 24%, rgba(74, 21, 51, 0.35) 75%, rgba(74, 21, 51, 0));
+}
+
+[data-theme="sakura"] .hud-clock-ring {
+  border-color: #f9a8d4;
+  background: rgba(74, 21, 51, 0.78);
+  box-shadow: 0 0 14px rgba(244, 114, 182, 0.55);
+}
+
+[data-theme="sakura"] .hud-clock-label { color: #fbcfe8; }
+[data-theme="sakura"] .hud-milestone { color: #fff1f5; }
+[data-theme="sakura"] .hud-subline { color: #fbcfe8; }
+
+[data-theme="sakura"] .love-card {
+  border-left: 4px solid #ec4899;
+  background: linear-gradient(145deg, rgba(252, 231, 243, 0.86), rgba(255, 255, 255, 0.78) 65%);
+}
+
+[data-theme="sakura"] .love-badge {
+  color: #9d174d;
+  background: rgba(244, 114, 182, 0.2);
+  border-color: rgba(244, 114, 182, 0.4);
+}
+
+[data-theme="sakura"] .note-card {
+  border-left-color: #ec4899;
+  background: linear-gradient(135deg, rgba(252, 231, 243, 0.65), rgba(255, 255, 255, 0.75) 60%);
+}
+
+[data-theme="sakura"] .note-item,
+[data-theme="sakura"] .cal-event-item,
+[data-theme="sakura"] .weather-day,
+[data-theme="sakura"] .admin-note-row,
+[data-theme="sakura"] .toggle-row,
+[data-theme="sakura"] .advanced-box,
+[data-theme="sakura"] .status-selector-block,
+[data-theme="sakura"] .brief-editor-card {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(244, 114, 182, 0.24);
+}
+
+[data-theme="sakura"] .note-item.kept {
+  background: rgba(252, 231, 243, 0.75);
+  border-color: rgba(236, 72, 153, 0.4);
+}
+
+[data-theme="sakura"] .timestamp-badge,
+[data-theme="sakura"] .note-badge.ttl {
+  background: rgba(244, 114, 182, 0.14);
+  color: #7e5268;
+}
+
+[data-theme="sakura"] .admin-tabs {
+  background: rgba(252, 231, 243, 0.75);
+}
+
+[data-theme="sakura"] .tab-btn.active {
+  background: #ffffff;
+  color: #be185d;
+  box-shadow: 0 2px 8px rgba(236, 72, 153, 0.16);
+}
+
+[data-theme="sakura"] .status-chip-btn {
+  background: rgba(255, 255, 255, 0.85);
+  color: #4a1533;
+  border-color: rgba(244, 114, 182, 0.3);
+}
+
+[data-theme="sakura"] .status-chip-btn.active {
+  background: linear-gradient(135deg, #f472b6, #e11d74);
+  color: #ffffff;
+  border-color: #e11d74;
+  box-shadow: 0 2px 10px rgba(225, 29, 116, 0.3);
+}
+
+[data-theme="sakura"] input,
+[data-theme="sakura"] textarea,
+[data-theme="sakura"] .brief-textarea,
+[data-theme="sakura"] .config-snippet-box {
+  background: rgba(255, 255, 255, 0.92);
+  color: #3b1d2e;
+  border-color: rgba(244, 114, 182, 0.35);
+}
+
+[data-theme="sakura"] .config-snippet-box pre {
+  color: #4a1533;
+}
+
+[data-theme="sakura"] .slider {
+  background: #f3c4d7;
+}
+
+[data-theme="sakura"] .psg-card {
+  border-color: rgba(236, 72, 153, 0.32);
+}
+
+[data-theme="sakura"] .psg-card::before {
+  opacity: 0.08;
+}
+
+[data-theme="sakura"] .psg-48h-badge {
+  background: #e11d74;
+  color: #ffffff;
+}
+
+[data-theme="sakura"] .match-item {
+  border-bottom-color: rgba(244, 114, 182, 0.18);
+}
+
+[data-theme="sakura"] .match-comp {
+  background: rgba(225, 29, 116, 0.12);
+  color: #be185d;
+}
+
+[data-theme="sakura"] .match-comp.ucl-badge {
+  background: linear-gradient(135deg, rgba(244, 114, 182, 0.25), rgba(225, 29, 116, 0.18));
+  color: #831843;
+  border-color: rgba(225, 29, 116, 0.45);
+  box-shadow: 0 2px 10px rgba(236, 72, 153, 0.18);
+}
+
+[data-theme="sakura"] .gcal-add-btn {
+  background: rgba(244, 114, 182, 0.14);
+  color: #be185d;
+  border-color: rgba(244, 114, 182, 0.38);
+}
+
+[data-theme="sakura"] .team-logo,
+[data-theme="sakura"] .team-logo-fallback {
+  background: rgba(244, 114, 182, 0.12);
+  color: #4a1533;
+}
+
+[data-theme="sakura"] .dock-item {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(244, 114, 182, 0.28);
+  color: #4a1533;
+}
+
+[data-theme="sakura"] .dock-label {
+  color: #6b3350;
+}
+
+[data-theme="sakura"] .modal {
+  background: rgba(74, 21, 51, 0.42);
+}
+
+[data-theme="sakura"] .modal-sheet {
+  background: #fff9fb;
+  border-top-color: rgba(244, 114, 182, 0.35);
+}
+
+[data-theme="sakura"] .sheet-handle {
+  background: rgba(225, 29, 116, 0.22);
+}
+
+[data-theme="sakura"] .toast {
+  background: #4a1533;
+  color: #fff5f8;
+  border-color: #f472b6;
 }
