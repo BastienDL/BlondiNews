@@ -1,13 +1,8 @@
-# BlondiNews (Préparation V0.03)
+# BlondiNews (V0.04)
 
-Application PWA mobile-first affichant votre **Note du jour**, la **météo (J et J+1)**, le **calendrier du PSG** et (prochainement) votre **Google Agenda**.
+Application PWA mobile-first affichant la Note du jour, la Météo (J et J+1), le calendrier du PSG et les notifications matinales configurables.
 
-## Nouveautés V0.03
-- **Note du jour** : saisie dans le mode Gestion (`admin`), affichage lecture seule + horodaté en mode Consultation.
-- **Bouton Installer (PWA) toujours visible** dans le navigateur (installation 1-clic native si Chrome la propose, ou guide rapide en 2 étapes ; masqué automatiquement une fois l'app ouverte en mode installé).
-- **Refonte UI mobile** : cibles tactiles ≥ 44px, bottom-sheets natives pour les modales, toasts de confirmation et hiérarchie visuelle affinée.
-
-## Déploiement sur GitHub
-1. Décompressez `BlondiNews-V0.03.zip` et importez tous les fichiers dans votre dépôt GitHub `BlondiNews`.
-2. Si vous écrasez `data/psg.json`, relancez **Run workflow** dans l'onglet **Actions**.
-3. Patientez 1 minute puis rechargez `https://bastiendl.github.io/BlondiNews/`.
+## Nouveautés V0.04
+- **Notifications matinales (07:00 par défaut)** : activables/désactivables et heure modifiable directement depuis le **Mode Gestion** (`⚙️`, mot de passe `admin`).
+- **Bouton « Tester maintenant »** : envoie une vraie notification Android BlondiNews avec la météo du jour, le prochain match du PSG et la note du jour.
+- **Push téléphone verrouillé** : workflow `.github/workflows/morning-brief.yml` + `data/config.json` (gère automatiquement l'heure d'été/hiver `Europe/Paris`).
