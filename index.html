@@ -2,89 +2,160 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0f172a">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1120">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>BlondiNews</title>
-  <link rel="manifest" href="manifest.json?v=0.02">
-  <link rel="stylesheet" href="style.css?v=0.02">
+  <link rel="manifest" href="manifest.json?v=0.03">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css?v=0.03">
 </head>
 <body>
-  <header>
-    <div>
-      <div class="title-row">
-        <h1 id="app-title">BlondiNews</h1>
-        <span class="version-badge" id="app-version">V0.02</span>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand-block">
+        <div class="title-row">
+          <h1 id="app-title">BlondiNews</h1>
+          <span class="version-badge" id="app-version">V0.03</span>
+        </div>
+        <p id="current-date" class="date-subtitle"></p>
       </div>
-      <p id="current-date"></p>
-    </div>
-    <div class="header-actions">
-      <button id="install-btn" class="btn-install hidden" hidden type="button" title="Installer BlondiNews">⬇ Installer</button>
-      <button id="config-btn" class="btn-icon" type="button" aria-label="Configuration" title="Configuration">⚙️</button>
-    </div>
-  </header>
+      <div class="header-actions">
+        <button id="install-btn" class="btn-install" type="button" title="Installer l'application BlondiNews">
+          <span class="btn-install-icon">⬇</span>
+          <span>Installer</span>
+        </button>
+        <button id="config-btn" class="btn-icon" type="button" aria-label="Configuration" title="Mode Gestion">⚙️</button>
+      </div>
+    </header>
 
-  <!-- Bandeau visible uniquement en mode Gestion (masqué par défaut en HTML + CSS) -->
-  <section id="admin-panel" class="card admin-card hidden" hidden>
-    <div class="admin-header">
-      <h2>Mode Gestion</h2>
-      <button id="logout-btn" class="btn-small" type="button">Quitter</button>
-    </div>
-    <div class="form-group">
-      <label for="edit-title">Titre de l'application</label>
-      <input type="text" id="edit-title" placeholder="BlondiNews">
-    </div>
-    <div class="form-group">
-      <label for="edit-city">Ville (Météo)</label>
-      <input type="text" id="edit-city" placeholder="Orléans">
-    </div>
-    <div class="form-row">
-      <div class="form-group">
-        <label for="edit-lat">Latitude</label>
-        <input type="number" step="0.0001" id="edit-lat">
+    <!-- Bandeau Mode Gestion (masqué par défaut en Consultation) -->
+    <section id="admin-panel" class="card admin-card hidden" hidden>
+      <div class="admin-header">
+        <div class="admin-title-wrap">
+          <span class="status-dot"></span>
+          <h2>Mode Gestion</h2>
+        </div>
+        <button id="logout-btn" class="btn-pill-danger" type="button">Quitter</button>
       </div>
-      <div class="form-group">
-        <label for="edit-lon">Longitude</label>
-        <input type="number" step="0.0001" id="edit-lon">
-      </div>
-    </div>
-    <button id="save-config-btn" class="btn-primary" type="button">Enregistrer les modifications</button>
-  </section>
 
-  <main>
-    <section class="card" id="weather-card">
-      <h2>Météo (<span id="weather-city">Orléans</span>)</h2>
-      <div id="weather-content" class="loading">Chargement...</div>
+      <!-- Bloc 1 : Note du jour (action quotidienne) -->
+      <div class="admin-section">
+        <label class="field-label" for="note-input">Note du jour :</label>
+        <textarea
+          id="note-input"
+          class="note-textarea"
+          rows="3"
+          maxlength="500"
+          placeholder="Saisissez une info ou un mémo pour aujourd'hui..."
+        ></textarea>
+        <div class="admin-note-actions">
+          <button id="clear-note-btn" class="btn-ghost" type="button">Effacer</button>
+          <button id="save-note-btn" class="btn-primary" type="button">Valider la note</button>
+        </div>
+      </div>
+
+      <hr class="admin-divider">
+
+      <!-- Bloc 2 : Paramètres généraux -->
+      <div class="admin-section">
+        <p class="section-sublabel">Paramètres généraux</p>
+        <div class="form-group">
+          <label class="field-label" for="edit-title">Titre de l'application</label>
+          <input type="text" id="edit-title" placeholder="BlondiNews">
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="edit-city">Ville (Météo)</label>
+          <input type="text" id="edit-city" placeholder="Orléans">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="field-label" for="edit-lat">Latitude</label>
+            <input type="number" step="0.0001" id="edit-lat">
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="edit-lon">Longitude</label>
+            <input type="number" step="0.0001" id="edit-lon">
+          </div>
+        </div>
+        <button id="save-config-btn" class="btn-secondary-accent" type="button">Enregistrer les paramètres</button>
+      </div>
     </section>
 
-    <section class="card" id="psg-card">
-      <h2>Calendrier PSG</h2>
-      <div id="psg-content" class="loading">Chargement...</div>
-    </section>
+    <main class="feed">
+      <!-- Carte Note du jour (Lecture seule en mode Consultation) -->
+      <section class="card note-card" id="note-card">
+        <div class="card-header-row">
+          <h2>📝 Note du jour</h2>
+          <span id="note-timestamp" class="timestamp-pill hidden" hidden></span>
+        </div>
+        <div id="note-display" class="note-body muted">Aucune note publiée pour le moment.</div>
+      </section>
 
-    <section class="card" id="calendar-card">
-      <h2>Agenda du jour</h2>
-      <p class="muted">Connexion Google Agenda à configurer à la prochaine étape.</p>
-    </section>
-  </main>
+      <!-- Carte Météo -->
+      <section class="card" id="weather-card">
+        <div class="card-header-row">
+          <h2>🌤️ Météo • <span id="weather-city">Orléans</span></h2>
+        </div>
+        <div id="weather-content" class="loading">Chargement...</div>
+      </section>
 
-  <footer class="app-footer">
-    <span>BlondiNews • Préparation V0.02</span>
-  </footer>
+      <!-- Carte Calendrier PSG -->
+      <section class="card" id="psg-card">
+        <div class="card-header-row">
+          <h2>⚽ Calendrier PSG</h2>
+        </div>
+        <div id="psg-content" class="loading">Chargement...</div>
+      </section>
 
-  <!-- Pop-in mot de passe (masquée par défaut en HTML + CSS) -->
+      <!-- Carte Google Agenda -->
+      <section class="card" id="calendar-card">
+        <div class="card-header-row">
+          <h2>📅 Agenda du jour</h2>
+        </div>
+        <p class="muted">Connexion Google Agenda à configurer à la prochaine étape.</p>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>BlondiNews • Préparation V0.03</span>
+    </footer>
+  </div>
+
+  <!-- Toast de confirmation (feedback tactile) -->
+  <div id="toast" class="toast hidden" hidden role="status" aria-live="polite"></div>
+
+  <!-- Bottom-sheet / Modale Mot de passe (masquée par défaut) -->
   <div id="auth-modal" class="modal hidden" hidden role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
-    <div class="modal-content">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
       <h3 id="auth-modal-title">Accès Gestion</h3>
-      <p class="muted">Entrez le mot de passe pour passer en mode Gestion.</p>
+      <p class="muted">Entrez le mot de passe pour éditer BlondiNews.</p>
       <input type="password" id="admin-password" placeholder="Mot de passe" autocomplete="off">
       <p id="auth-error" class="error-text hidden" hidden>Mot de passe incorrect.</p>
       <div class="modal-actions">
-        <button id="cancel-auth" class="btn-secondary" type="button">Annuler</button>
+        <button id="cancel-auth" class="btn-ghost" type="button">Annuler</button>
         <button id="confirm-auth" class="btn-primary" type="button">Valider</button>
       </div>
     </div>
   </div>
 
-  <script src="app.js?v=0.02"></script>
+  <!-- Bottom-sheet d'aide à l'installation PWA (si Chrome ne déclenche pas la pop-in native) -->
+  <div id="install-modal" class="modal hidden" hidden role="dialog" aria-modal="true" aria-labelledby="install-modal-title">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <h3 id="install-modal-title">Installer BlondiNews</h3>
+      <p class="muted">Ajoutez l'application sur votre écran d'accueil Android en 2 secondes :</p>
+      <ol class="install-steps">
+        <li>Appuyez sur le menu <strong>⋮</strong> en haut à droite de Chrome.</li>
+        <li>Sélectionnez <strong>Installer l'application</strong> (ou <em>Ajouter à l'écran d'accueil</em>).</li>
+      </ol>
+      <button id="close-install-modal" class="btn-primary" type="button">Compris</button>
+    </div>
+  </div>
+
+  <script src="app.js?v=0.03"></script>
 </body>
 </html>

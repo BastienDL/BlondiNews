@@ -1,33 +1,59 @@
 :root {
-  --bg: #0f172a;
-  --card: #1e293b;
+  --bg: #0b1120;
+  --bg-glow: radial-gradient(circle at 50% -10%, rgba(56, 189, 248, 0.16), transparent 55%);
+  --card: #131c31;
+  --card-surface: rgba(255, 255, 255, 0.04);
+  --border: rgba(255, 255, 255, 0.08);
   --text: #f8fafc;
   --muted: #94a3b8;
   --accent: #38bdf8;
+  --accent-strong: #0ea5e9;
+  --accent-soft: rgba(56, 189, 248, 0.14);
   --psg-red: #da291c;
+  --danger-soft: rgba(239, 68, 68, 0.16);
+  --danger-text: #fca5a5;
+  --success: #34d399;
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
 
 [hidden], .hidden {
   display: none !important;
 }
 
 body {
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   background-color: var(--bg);
+  background-image: var(--bg-glow);
+  background-attachment: fixed;
   color: var(--text);
-  padding: 1.25rem;
-  max-width: 500px;
-  margin: 0 auto;
+  min-height: 100dvh;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
 }
 
-header {
+.app-shell {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 2rem;
+}
+
+/* Header */
+.app-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 1.5rem;
+  align-items: center;
+  margin-bottom: 1.25rem;
   gap: 0.75rem;
+}
+
+.brand-block {
+  min-width: 0;
 }
 
 .title-row {
@@ -36,17 +62,29 @@ header {
   gap: 0.5rem;
 }
 
-header h1 { font-size: 1.6rem; }
-header p { color: var(--muted); text-transform: capitalize; margin-top: 0.2rem; }
+.app-header h1 {
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.date-subtitle {
+  color: var(--muted);
+  font-size: 0.88rem;
+  text-transform: capitalize;
+  margin-top: 0.2rem;
+}
 
 .version-badge {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 700;
   color: var(--accent);
-  background: rgba(56, 189, 248, 0.15);
-  border: 1px solid rgba(56, 189, 248, 0.3);
-  padding: 0.15rem 0.45rem;
+  background: var(--accent-soft);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  padding: 0.14rem 0.48rem;
   border-radius: 999px;
+  letter-spacing: 0.03em;
 }
 
 .header-actions {
@@ -56,49 +94,113 @@ header p { color: var(--muted); text-transform: capitalize; margin-top: 0.2rem; 
   flex-shrink: 0;
 }
 
+/* Boutons tactiles >= 44px */
 .btn-icon {
   background: var(--card);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--border);
   color: var(--text);
-  font-size: 1.2rem;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  font-size: 1.15rem;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: transform 0.12s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.btn-icon.active-admin {
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .btn-install {
-  background: var(--accent);
-  color: #0f172a;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 44px;
+  padding: 0 0.9rem;
+  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  color: #082f49;
   border: none;
+  border-radius: 14px;
   font-weight: 700;
   font-size: 0.85rem;
-  padding: 0.55rem 0.85rem;
-  border-radius: 12px;
   cursor: pointer;
+  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.25);
+  transition: transform 0.12s ease, opacity 0.2s ease;
+}
+
+button:active {
+  transform: scale(0.96);
+}
+
+/* Cartes */
+.feed {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
 }
 
 .card {
   background: var(--card);
-  border-radius: 16px;
-  padding: 1.25rem;
-  margin-bottom: 1rem;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 1.2rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+
+.card-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
 }
 
 .card h2 {
-  font-size: 0.9rem;
+  font-size: 0.82rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   color: var(--accent);
-  margin-bottom: 1rem;
 }
 
+/* Carte Note du jour (Consultation) */
+.note-card {
+  border-left: 3px solid var(--accent);
+}
+
+.timestamp-pill {
+  font-size: 0.72rem;
+  color: var(--muted);
+  background: var(--card-surface);
+  border: 1px solid var(--border);
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.note-body {
+  font-size: 0.96rem;
+  line-height: 1.5;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.note-body.muted {
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-style: italic;
+}
+
+/* Panneau Mode Gestion */
 .admin-card {
-  border: 1px solid var(--accent);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.06), var(--card) 35%);
+  margin-bottom: 1rem;
 }
 
 .admin-header {
@@ -107,78 +209,261 @@ header p { color: var(--muted); text-transform: capitalize; margin-top: 0.2rem; 
   align-items: center;
   margin-bottom: 1rem;
 }
-.admin-header h2 { margin-bottom: 0; }
 
-.form-group { margin-bottom: 0.75rem; }
-.form-group label {
+.admin-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 8px var(--success);
+}
+
+.admin-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.section-sublabel {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-bottom: 0.7rem;
+}
+
+.admin-divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 1.1rem 0;
+}
+
+.field-label {
   display: block;
   font-size: 0.8rem;
+  font-weight: 600;
   color: var(--muted);
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.35rem;
 }
+
+.form-group {
+  margin-bottom: 0.75rem;
+}
+
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.75rem;
 }
 
-input {
+input, textarea {
   width: 100%;
-  padding: 0.6rem 0.75rem;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 0.72rem 0.85rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   background: var(--bg);
   color: var(--text);
+  font-family: inherit;
   font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.2s ease;
 }
 
-.btn-primary, .btn-secondary, .btn-small {
+input:focus, textarea:focus {
+  border-color: var(--accent);
+}
+
+.note-textarea {
+  resize: vertical;
+  min-height: 88px;
+  line-height: 1.45;
+}
+
+.admin-note-actions {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+
+.btn-primary, .btn-secondary-accent, .btn-ghost, .btn-pill-danger {
   border: none;
-  border-radius: 10px;
-  font-weight: 600;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 0.9rem;
   cursor: pointer;
-}
-.btn-primary {
-  background: var(--accent);
-  color: #0f172a;
+  min-height: 44px;
   padding: 0.65rem 1rem;
-  width: 100%;
-}
-.btn-secondary {
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--text);
-  padding: 0.65rem 1rem;
-  width: 100%;
-}
-.btn-small {
-  background: rgba(218, 41, 28, 0.2);
-  color: #fca5a5;
-  padding: 0.35rem 0.7rem;
-  font-size: 0.8rem;
+  transition: transform 0.12s ease, opacity 0.2s ease;
 }
 
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  color: #082f49;
+  width: 100%;
+}
+
+.btn-secondary-accent {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  width: 100%;
+}
+
+.btn-ghost {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  width: 100%;
+}
+
+.btn-pill-danger {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+  min-height: 34px;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.8rem;
+  border-radius: 999px;
+}
+
+/* Météo */
+.weather-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.weather-day {
+  background: var(--card-surface);
+  border: 1px solid var(--border);
+  padding: 0.95rem 0.75rem;
+  border-radius: 16px;
+  text-align: center;
+}
+
+.weather-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.weather-icon {
+  font-size: 2.1rem;
+  margin: 0.35rem 0;
+}
+
+.weather-temps {
+  font-weight: 800;
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
+}
+
+.weather-temps .temp-min {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.weather-desc {
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin-top: 0.2rem;
+}
+
+/* Calendrier PSG */
+.match-item {
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.match-item:first-child { padding-top: 0.1rem; }
+.match-item:last-child { border-bottom: none; padding-bottom: 0; }
+
+.match-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.match-date {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.match-teams {
+  font-weight: 700;
+  font-size: 0.98rem;
+  margin-top: 0.3rem;
+}
+
+.match-comp {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: rgba(218, 41, 28, 0.18);
+  color: #fca5a5;
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+}
+
+/* Bottom-Sheet Modales (Mobile-first) */
 .modal {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.75);
+  background: rgba(2, 6, 23, 0.78);
+  backdrop-filter: blur(4px);
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  padding: 1.25rem;
+  padding: 0;
   z-index: 100;
 }
 
-.modal-content {
-  background: var(--card);
-  padding: 1.5rem;
-  border-radius: 16px;
-  width: 100%;
-  max-width: 340px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+@media (min-width: 520px) {
+  .modal {
+    align-items: center;
+    padding: 1.25rem;
+  }
 }
 
-.modal-content h3 { margin-bottom: 0.4rem; }
-.modal-content input { margin-top: 1rem; }
+.modal-sheet {
+  background: var(--card);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 0.85rem 1.35rem 1.6rem;
+  border-radius: 24px 24px 0 0;
+  width: 100%;
+  max-width: 440px;
+}
+
+@media (min-width: 520px) {
+  .modal-sheet {
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 1.4rem;
+  }
+}
+
+.sheet-handle {
+  width: 38px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  margin: 0 auto 1rem;
+}
+
+.modal-sheet h3 {
+  font-size: 1.15rem;
+  margin-bottom: 0.35rem;
+}
+
+.modal-sheet input {
+  margin-top: 1rem;
+}
 
 .modal-actions {
   display: grid;
@@ -187,51 +472,50 @@ input {
   margin-top: 1rem;
 }
 
+.install-steps {
+  margin: 1rem 0 1.25rem 1.2rem;
+  color: var(--text);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.install-steps li + li {
+  margin-top: 0.45rem;
+}
+
 .error-text {
   color: #f87171;
-  font-size: 0.8rem;
-  margin-top: 0.4rem;
+  font-size: 0.82rem;
+  margin-top: 0.45rem;
 }
 
-.weather-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-}
-
-.weather-day {
-  background: rgba(255, 255, 255, 0.05);
-  padding: 0.9rem;
-  border-radius: 12px;
-  text-align: center;
-}
-
-.weather-icon { font-size: 2rem; margin: 0.3rem 0; }
-.weather-temps { font-weight: 700; font-size: 1.1rem; }
-
-.match-item {
-  padding: 0.75rem 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-.match-item:last-child { border-bottom: none; padding-bottom: 0; }
-.match-date { font-size: 0.8rem; color: var(--muted); }
-.match-teams { font-weight: 600; margin-top: 0.25rem; }
-.match-comp {
-  display: inline-block;
-  font-size: 0.75rem;
-  background: rgba(218, 41, 28, 0.2);
-  color: #fca5a5;
-  padding: 0.15rem 0.5rem;
-  border-radius: 6px;
-  margin-top: 0.35rem;
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 1.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0f172a;
+  color: var(--text);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  padding: 0.65rem 1.15rem;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+  z-index: 200;
+  white-space: nowrap;
 }
 
 .app-footer {
   text-align: center;
   color: var(--muted);
-  font-size: 0.75rem;
-  margin-top: 0.5rem;
-  opacity: 0.7;
+  font-size: 0.74rem;
+  margin-top: 1.25rem;
+  opacity: 0.65;
 }
 
-.muted, .loading { color: var(--muted); font-size: 0.9rem; }
+.muted, .loading {
+  color: var(--muted);
+  font-size: 0.9rem;
+}

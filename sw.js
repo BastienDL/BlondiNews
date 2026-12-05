@@ -1,4 +1,4 @@
-const SW_VERSION = 'blondinews-v0.02';
+const SW_VERSION = 'blondinews-v0.03';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -12,7 +12,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Stratégie Network-First pour toujours charger la dernière version déployée
+// Stratégie Network-First pour toujours servir la dernière version déployée
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(

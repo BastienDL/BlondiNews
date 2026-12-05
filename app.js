@@ -1,5 +1,7 @@
-// BlondiNews - V0.02
-const APP_VERSION = 'V0.02';
+// BlondiNews - V0.03
+const APP_VERSION = 'V0.03';
+const CONFIG_STORAGE_KEY = 'blondinews_config';
+const NOTE_STORAGE_KEY = 'blondinews_daily_note';
 
 // Utilitaires d'affichage (synchronise l'attribut HTML hidden ET la classe CSS .hidden)
 function showEl(el) {
@@ -14,9 +16,19 @@ function hideEl(el) {
   el.classList.add('hidden');
 }
 
+let toastTimer = null;
+function showToast(message) {
+  const toast = document.getElementById('toast');
+  if (!toast) return;
+  toast.textContent = message;
+  showEl(toast);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => hideEl(toast), 2400);
+}
+
 // 1. Enregistrement du Service Worker
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=0.02');
+  navigator.serviceWorker.register('./sw.js?v=0.03');
 }
 
 // 2. Configuration locale (valeurs par défaut)
@@ -29,7 +41,7 @@ const DEFAULT_CONFIG = {
 
 function getConfig() {
   try {
-    const saved = JSON.parse(localStorage.getItem('blondinews_config') || '{}');
+    const saved = JSON.parse(localStorage.getItem(CONFIG_STORAGE_KEY) || '{}');
     return { ...DEFAULT_CONFIG, ...saved };
   } catch {
     return { ...DEFAULT_CONFIG };
@@ -43,7 +55,7 @@ function saveConfig(newConfig) {
     lat: Number.isFinite(parseFloat(newConfig.lat)) ? parseFloat(newConfig.lat) : DEFAULT_CONFIG.lat,
     lon: Number.isFinite(parseFloat(newConfig.lon)) ? parseFloat(newConfig.lon) : DEFAULT_CONFIG.lon
   };
-  localStorage.setItem('blondinews_config', JSON.stringify(sanitized));
+  localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(sanitized));
   return sanitized;
 }
 
@@ -58,9 +70,83 @@ function applyConfig() {
   document.getElementById('edit-lon').value = cfg.lon;
 }
 
-// 3. Bouton d'installation PWA en un clic
+// 3. Note du jour (éditable uniquement en Mode Gestion, lecture seule + horodatée en Consultation)
+function getDailyNote() {
+  try {
+    const raw = localStorage.getItem(NOTE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed.text !== 'string' || !parsed.text.trim()) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function formatNoteTimestamp(isoDate) {
+  const d = new Date(isoDate);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleString('fr-FR', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
+
+function saveDailyNote(text) {
+  const cleaned = (text || '').trim();
+  if (!cleaned) {
+    localStorage.removeItem(NOTE_STORAGE_KEY);
+    return null;
+  }
+  const payload = {
+    text: cleaned,
+    updatedAt: new Date().toISOString()
+  };
+  localStorage.setItem(NOTE_STORAGE_KEY, JSON.stringify(payload));
+  return payload;
+}
+
+function renderDailyNote() {
+  const note = getDailyNote();
+  const display = document.getElementById('note-display');
+  const tsBadge = document.getElementById('note-timestamp');
+  const input = document.getElementById('note-input');
+
+  if (note) {
+    // textContent garantit la protection XSS et la lecture seule stricte
+    display.textContent = note.text;
+    display.classList.remove('muted');
+    tsBadge.textContent = '🕒 ' + formatNoteTimestamp(note.updatedAt);
+    showEl(tsBadge);
+    input.value = note.text;
+  } else {
+    display.textContent = 'Aucune note publiée pour le moment.';
+    display.classList.add('muted');
+    tsBadge.textContent = '';
+    hideEl(tsBadge);
+    input.value = '';
+  }
+}
+
+// 4. Bouton d'installation PWA (toujours visible hors mode standalone + 1-clic natif ou guide)
 let deferredPrompt = null;
 const installBtn = document.getElementById('install-btn');
+const installModal = document.getElementById('install-modal');
+
+function isStandalonePWA() {
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true
+  );
+}
+
+if (isStandalonePWA()) {
+  hideEl(installBtn);
+} else {
+  showEl(installBtn);
+}
 
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
@@ -69,26 +155,55 @@ window.addEventListener('beforeinstallprompt', (e) => {
 });
 
 installBtn.addEventListener('click', async () => {
-  if (!deferredPrompt) return;
-  deferredPrompt.prompt();
-  const { outcome } = await deferredPrompt.userChoice;
-  if (outcome === 'accepted') {
-    hideEl(installBtn);
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      hideEl(installBtn);
+      showToast('Installation lancée ✓');
+    }
+    deferredPrompt = null;
+  } else {
+    showEl(installModal);
   }
-  deferredPrompt = null;
+});
+
+document.getElementById('close-install-modal').addEventListener('click', () => {
+  hideEl(installModal);
+});
+
+installModal.addEventListener('click', (e) => {
+  if (e.target === installModal) hideEl(installModal);
 });
 
 window.addEventListener('appinstalled', () => {
   hideEl(installBtn);
+  hideEl(installModal);
+  showToast('BlondiNews installée ✓');
 });
 
-// 4. Mode Gestion (Pop-in mot de passe "admin")
+// 5. Mode Gestion (Pop-in mot de passe "admin")
 let isAdmin = false;
 const configBtn = document.getElementById('config-btn');
 const adminPanel = document.getElementById('admin-panel');
 const authModal = document.getElementById('auth-modal');
 const passwordInput = document.getElementById('admin-password');
 const authError = document.getElementById('auth-error');
+
+function verifyAdminPassword(pwd) {
+  return pwd === 'admin';
+}
+
+function setAdminMode(active) {
+  isAdmin = active;
+  if (active) {
+    showEl(adminPanel);
+    configBtn.classList.add('active-admin');
+  } else {
+    hideEl(adminPanel);
+    configBtn.classList.remove('active-admin');
+  }
+}
 
 configBtn.addEventListener('click', () => {
   if (isAdmin) {
@@ -106,15 +221,15 @@ document.getElementById('cancel-auth').addEventListener('click', () => {
   hideEl(authModal);
 });
 
-function verifyAdminPassword(pwd) {
-  return pwd === 'admin';
-}
+authModal.addEventListener('click', (e) => {
+  if (e.target === authModal) hideEl(authModal);
+});
 
 function checkPassword() {
   if (verifyAdminPassword(passwordInput.value)) {
-    isAdmin = true;
     hideEl(authModal);
-    showEl(adminPanel);
+    setAdminMode(true);
+    showToast('Mode Gestion activé');
   } else {
     showEl(authError);
     passwordInput.select();
@@ -127,8 +242,21 @@ passwordInput.addEventListener('keydown', (e) => {
 });
 
 document.getElementById('logout-btn').addEventListener('click', () => {
-  isAdmin = false;
-  hideEl(adminPanel);
+  setAdminMode(false);
+  showToast('Retour en mode Consultation');
+});
+
+document.getElementById('save-note-btn').addEventListener('click', () => {
+  const text = document.getElementById('note-input').value;
+  const saved = saveDailyNote(text);
+  renderDailyNote();
+  showToast(saved ? 'Note du jour publiée ✓' : 'Note effacée');
+});
+
+document.getElementById('clear-note-btn').addEventListener('click', () => {
+  saveDailyNote('');
+  renderDailyNote();
+  showToast('Note effacée');
 });
 
 document.getElementById('save-config-btn').addEventListener('click', () => {
@@ -140,15 +268,15 @@ document.getElementById('save-config-btn').addEventListener('click', () => {
   });
   applyConfig();
   loadWeather();
-  hideEl(adminPanel);
+  showToast('Paramètres enregistrés ✓');
 });
 
-// 5. Date du jour
+// 6. Date du jour
 document.getElementById('current-date').textContent = new Date().toLocaleDateString('fr-FR', {
   weekday: 'long', day: 'numeric', month: 'long'
 });
 
-// 6. Météo via Open-Meteo
+// 7. Météo via Open-Meteo
 const WEATHER_CODES = {
   0: ['☀️', 'Ensoleillé'], 1: ['🌤️', 'Peu nuageux'], 2: ['⛅', 'Nuageux'],
   3: ['☁️', 'Couvert'], 45: ['🌫️', 'Brouillard'], 48: ['🌫️', 'Brouillard'],
@@ -174,10 +302,10 @@ async function loadWeather() {
       const max = Math.round(daily.temperature_2m_max[i]);
       return `
         <div class="weather-day">
-          <div class="muted">${label}</div>
+          <div class="weather-label">${label}</div>
           <div class="weather-icon">${icon}</div>
-          <div class="weather-temps">${min}° / ${max}°</div>
-          <div class="muted">${desc}</div>
+          <div class="weather-temps"><span class="temp-min">${min}°</span> / ${max}°</div>
+          <div class="weather-desc">${desc}</div>
         </div>`;
     }).join('') + `</div>`;
   } catch {
@@ -185,7 +313,7 @@ async function loadWeather() {
   }
 }
 
-// 7. Calendrier PSG
+// 8. Calendrier PSG
 async function loadPSG() {
   const container = document.getElementById('psg-content');
   try {
@@ -204,9 +332,11 @@ async function loadPSG() {
       });
       return `
         <div class="match-item">
-          <div class="match-date">${date}</div>
+          <div class="match-top">
+            <span class="match-date">${date}</span>
+            <span class="match-comp">${m.competition.name}</span>
+          </div>
           <div class="match-teams">${m.homeTeam.shortName} vs ${m.awayTeam.shortName}</div>
-          <span class="match-comp">${m.competition.name}</span>
         </div>`;
     }).join('');
   } catch {
@@ -215,11 +345,12 @@ async function loadPSG() {
 }
 
 // Initialisation garantie en mode Consultation
-hideEl(adminPanel);
+setAdminMode(false);
 hideEl(authModal);
 hideEl(authError);
-hideEl(installBtn);
+hideEl(installModal);
 
 applyConfig();
+renderDailyNote();
 loadWeather();
 loadPSG();
