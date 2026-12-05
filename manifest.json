@@ -2,7 +2,7 @@
   "id": "./",
   "name": "BlondiNews",
   "short_name": "BlondiNews",
-  "description": "Tableau de bord personnel BlondiNews (Note du jour, Météo, PSG, Notifications)",
+  "description": "Tableau de bord personnel BlondiNews (Notes, Météo, PSG, Notifications)",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

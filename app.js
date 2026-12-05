@@ -1,7 +1,9 @@
-// BlondiNews - V0.04
-const APP_VERSION = 'V0.04';
+// BlondiNews - V0.05
+const APP_VERSION = 'V0.05';
+const NOTE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 jours
+const GIST_FILENAME = 'notes.json';
 
-// Utilitaires d'affichage (double sécurité attribut HTML hidden + classe CSS .hidden)
+// Utilitaires d'affichage
 function showEl(el) {
   if (!el) return;
   el.hidden = false;
@@ -15,25 +17,48 @@ function hideEl(el) {
 }
 
 let toastTimer = null;
-function showToast(message) {
+let toastActionHandler = null;
+function showToast(message, actionLabel = null, onAction = null) {
   const toast = document.getElementById('toast');
-  if (!toast) return;
-  toast.textContent = message;
+  const msgEl = document.getElementById('toast-message');
+  const actBtn = document.getElementById('toast-action');
+  if (!toast || !msgEl) return;
+
+  msgEl.textContent = message;
+  toastActionHandler = onAction;
+  if (actionLabel && onAction) {
+    actBtn.textContent = actionLabel;
+    showEl(actBtn);
+  } else {
+    hideEl(actBtn);
+  }
+
   showEl(toast);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => hideEl(toast), 2800);
+  toastTimer = setTimeout(() => {
+    hideEl(toast);
+    toastActionHandler = null;
+  }, actionLabel ? 4200 : 2800);
 }
+
+document.getElementById('toast-action').addEventListener('click', () => {
+  if (typeof toastActionHandler === 'function') {
+    toastActionHandler();
+  }
+  hideEl(document.getElementById('toast'));
+  toastActionHandler = null;
+});
 
 // 1. Enregistrement du Service Worker
 let swRegistration = null;
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=0.04').then((reg) => {
+  navigator.serviceWorker.register('./sw.js?v=0.05').then((reg) => {
     swRegistration = reg;
     updatePushUI();
   });
 }
 
-// 2. Configuration locale (notifications à 07:00 par défaut)
+// 2. Configuration locale (notifications à 07:00 par défaut + Gist privé)
 const DEFAULT_CONFIG = {
   title: 'BlondiNews',
   city: 'Orléans',
@@ -41,7 +66,9 @@ const DEFAULT_CONFIG = {
   lon: 1.9093,
   notifEnabled: true,
   notifTime: '07:00',
-  vapidPublicKey: ''
+  vapidPublicKey: '',
+  gistToken: '',
+  gistId: ''
 };
 
 function isValidTimeFormat(value) {
@@ -69,7 +96,9 @@ function saveConfig(partial) {
     lon: Number.isFinite(parseFloat(next.lon)) ? parseFloat(next.lon) : DEFAULT_CONFIG.lon,
     notifEnabled: Boolean(next.notifEnabled),
     notifTime: isValidTimeFormat(next.notifTime) ? next.notifTime : DEFAULT_CONFIG.notifTime,
-    vapidPublicKey: (next.vapidPublicKey || '').trim()
+    vapidPublicKey: (next.vapidPublicKey || '').trim(),
+    gistToken: (next.gistToken || '').trim(),
+    gistId: (next.gistId || '').trim()
   };
   localStorage.setItem('blondinews_config', JSON.stringify(sanitized));
   return sanitized;
@@ -85,10 +114,18 @@ function applyConfig() {
   document.getElementById('edit-lat').value = cfg.lat;
   document.getElementById('edit-lon').value = cfg.lon;
 
-  // Notifications
   document.getElementById('edit-notif-enabled').checked = cfg.notifEnabled;
   document.getElementById('edit-notif-time').value = cfg.notifTime;
   document.getElementById('edit-vapid-key').value = cfg.vapidPublicKey;
+
+  document.getElementById('edit-gist-token').value = cfg.gistToken;
+  document.getElementById('edit-gist-id').value = cfg.gistId;
+  const disconnectBtn = document.getElementById('disconnect-gist-btn');
+  if (cfg.gistToken && cfg.gistId) {
+    showEl(disconnectBtn);
+  } else {
+    hideEl(disconnectBtn);
+  }
 
   const pill = document.getElementById('notif-pill');
   if (cfg.notifEnabled) {
@@ -98,7 +135,6 @@ function applyConfig() {
     hideEl(pill);
   }
 
-  // Aperçu de la config serveur (data/config.json)
   const preview = document.getElementById('server-config-preview');
   if (preview) {
     preview.textContent = JSON.stringify({
@@ -111,9 +147,10 @@ function applyConfig() {
   }
 
   updateNotificationPermissionBadge();
+  updateGistStatusUI();
 }
 
-// 3. Bouton d'installation PWA (1 clic natif + fallback guidé)
+// 3. Bouton d'installation PWA
 let deferredPrompt = null;
 const installBtn = document.getElementById('install-btn');
 const installModal = document.getElementById('install-modal');
@@ -122,9 +159,7 @@ function isStandaloneMode() {
   return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 }
 
-if (isStandaloneMode()) {
-  hideEl(installBtn);
-}
+if (isStandaloneMode()) hideEl(installBtn);
 
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
@@ -147,13 +182,12 @@ installBtn.addEventListener('click', async () => {
 });
 
 document.getElementById('close-install-modal').addEventListener('click', () => hideEl(installModal));
-
 window.addEventListener('appinstalled', () => {
   hideEl(installBtn);
   showToast('BlondiNews installée ✓');
 });
 
-// 4. Mode Gestion (Pop-in mot de passe "admin")
+// 4. Mode Gestion (Pop-in mot de passe "admin" + 3 onglets)
 let isAdmin = false;
 const configBtn = document.getElementById('config-btn');
 const adminPanel = document.getElementById('admin-panel');
@@ -165,6 +199,26 @@ const authError = document.getElementById('auth-error');
 function verifyAdminPassword(pwd) {
   return pwd === 'admin';
 }
+
+function switchAdminTab(tabName) {
+  ['notes', 'notifs', 'app'].forEach((name) => {
+    const btn = document.getElementById(`tab-btn-${name}`);
+    const panel = document.getElementById(`tab-panel-${name}`);
+    const isActive = name === tabName;
+    if (btn) {
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-selected', String(isActive));
+    }
+    if (panel) {
+      if (isActive) showEl(panel);
+      else hideEl(panel);
+    }
+  });
+}
+
+['notes', 'notifs', 'app'].forEach((name) => {
+  document.getElementById(`tab-btn-${name}`).addEventListener('click', () => switchAdminTab(name));
+});
 
 configBtn.addEventListener('click', () => {
   if (isAdmin) {
@@ -186,6 +240,7 @@ function checkPassword() {
     hideEl(authModal);
     showEl(adminPanel);
     showEl(adminDot);
+    switchAdminTab('notes');
     showToast('Mode Gestion activé');
   } else {
     showEl(authError);
@@ -202,6 +257,7 @@ document.getElementById('logout-btn').addEventListener('click', () => {
   isAdmin = false;
   hideEl(adminPanel);
   hideEl(adminDot);
+  resetNoteForm();
   showToast('Retour en mode Consultation');
 });
 
@@ -217,55 +273,348 @@ document.getElementById('save-config-btn').addEventListener('click', () => {
   showToast('Paramètres enregistrés ✓');
 });
 
-// 5. Note du jour (Gestion -> Lecture seule horodatée en Consultation)
-function getSavedNote() {
+// 5. Système de Gestion des Notes (J+7 auto-suppression + tag "À conserver" + Synchro Gist privé)
+let notes = [];
+let editingNoteId = null;
+
+function isNoteExpired(note, now = Date.now()) {
+  if (note.keep) return false;
+  return now - note.createdAt >= NOTE_TTL_MS;
+}
+
+function getRemainingDays(note, now = Date.now()) {
+  const remainingMs = Math.max(0, NOTE_TTL_MS - (now - note.createdAt));
+  return Math.max(1, Math.ceil(remainingMs / (24 * 60 * 60 * 1000)));
+}
+
+function sortNotes(list) {
+  return [...list].sort((a, b) => {
+    if (a.keep !== b.keep) return a.keep ? -1 : 1;
+    return (b.updatedAt || b.createdAt) - (a.updatedAt || a.createdAt);
+  });
+}
+
+function purgeExpiredNotes(list) {
+  const now = Date.now();
+  const active = list.filter((n) => !isNoteExpired(n, now));
+  return { active, purgedCount: list.length - active.length };
+}
+
+function loadLocalNotes() {
   try {
-    return JSON.parse(localStorage.getItem('blondinews_note') || 'null');
-  } catch {
-    return null;
-  }
+    const raw = localStorage.getItem('blondinews_notes');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+    // Migration douce depuis l'ancienne Note du jour V0.04 si présente
+    const legacy = JSON.parse(localStorage.getItem('blondinews_note') || 'null');
+    if (legacy && legacy.text) {
+      const migrated = [{
+        id: 'note_' + Date.now(),
+        text: legacy.text,
+        keep: false,
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      }];
+      localStorage.removeItem('blondinews_note');
+      return migrated;
+    }
+  } catch {}
+  return [];
 }
 
-function renderNote() {
-  const noteCard = document.getElementById('note-card');
-  const noteDisplay = document.getElementById('note-display');
-  const noteTs = document.getElementById('note-timestamp');
-  const noteInput = document.getElementById('edit-note');
-  const saved = getSavedNote();
-
-  if (saved && saved.text) {
-    noteDisplay.textContent = saved.text;
-    noteTs.textContent = `🕒 ${saved.timestamp}`;
-    noteInput.value = saved.text;
-    showEl(noteCard);
-  } else {
-    noteDisplay.textContent = '';
-    noteTs.textContent = '';
-    noteInput.value = '';
-    hideEl(noteCard);
-  }
+function saveLocalNotes() {
+  localStorage.setItem('blondinews_notes', JSON.stringify(notes));
 }
 
-document.getElementById('save-note-btn').addEventListener('click', () => {
-  const text = document.getElementById('edit-note').value.trim();
-  if (!text) {
-    localStorage.removeItem('blondinews_note');
-    renderNote();
-    showToast('Note du jour effacée');
+function updateGistStatusUI(customLabel = null) {
+  const statusEl = document.getElementById('gist-sync-status');
+  if (!statusEl) return;
+  if (customLabel) {
+    statusEl.textContent = customLabel;
     return;
   }
-  const timestamp = new Date().toLocaleString('fr-FR', {
+  const cfg = getConfig();
+  if (cfg.gistToken && cfg.gistId) {
+    statusEl.textContent = '☁️ Gist privé connecté';
+  } else {
+    statusEl.textContent = '📱 Stockage local';
+  }
+}
+
+async function syncNotesFromGist() {
+  const cfg = getConfig();
+  if (!cfg.gistToken || !cfg.gistId) return false;
+  updateGistStatusUI('🔄 Synchronisation Gist...');
+  try {
+    const res = await fetch(`https://api.github.com/gists/${cfg.gistId}`, {
+      headers: {
+        Authorization: `Bearer ${cfg.gistToken}`,
+        Accept: 'application/vnd.github+json'
+      }
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const file = data.files && data.files[GIST_FILENAME];
+    if (file && file.content) {
+      const remoteNotes = JSON.parse(file.content);
+      if (Array.isArray(remoteNotes)) {
+        const { active, purgedCount } = purgeExpiredNotes(remoteNotes);
+        notes = sortNotes(active);
+        saveLocalNotes();
+        renderNotes();
+        if (purgedCount > 0) {
+          await pushNotesToGist();
+        }
+      }
+    }
+    updateGistStatusUI('☁️ Synchronisé avec Gist');
+    return true;
+  } catch {
+    updateGistStatusUI('⚠️ Erreur synchro Gist (mode local)');
+    return false;
+  }
+}
+
+async function pushNotesToGist() {
+  const cfg = getConfig();
+  if (!cfg.gistToken) return false;
+
+  const payload = {
+    description: 'BlondiNews - Sauvegarde privée des notes (notes.json)',
+    public: false,
+    files: {
+      [GIST_FILENAME]: {
+        content: JSON.stringify(notes, null, 2)
+      }
+    }
+  };
+
+  try {
+    updateGistStatusUI('☁️ Enregistrement Gist...');
+    const isCreate = !cfg.gistId;
+    const url = isCreate ? 'https://api.github.com/gists' : `https://api.github.com/gists/${cfg.gistId}`;
+    const res = await fetch(url, {
+      method: isCreate ? 'POST' : 'PATCH',
+      headers: {
+        Authorization: `Bearer ${cfg.gistToken}`,
+        Accept: 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (isCreate && data.id) {
+      saveConfig({ gistId: data.id });
+      applyConfig();
+    }
+    updateGistStatusUI('☁️ Synchronisé avec Gist');
+    return true;
+  } catch {
+    updateGistStatusUI('⚠️ Échec envoi Gist (sauvé en local)');
+    return false;
+  }
+}
+
+function resetNoteForm() {
+  editingNoteId = null;
+  document.getElementById('note-input').value = '';
+  document.getElementById('note-keep-toggle').checked = false;
+  document.getElementById('note-form-title').textContent = 'Nouvelle note';
+  document.getElementById('save-note-btn').textContent = 'Ajouter la note';
+  hideEl(document.getElementById('cancel-edit-note-btn'));
+}
+
+function formatNoteDate(ts) {
+  return new Date(ts).toLocaleString('fr-FR', {
     day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
   });
-  localStorage.setItem('blondinews_note', JSON.stringify({ text, timestamp }));
-  renderNote();
-  showToast('Note du jour publiée ✓');
+}
+
+function createBadgeEl(note) {
+  const badge = document.createElement('span');
+  if (note.keep) {
+    badge.className = 'note-badge keep';
+    badge.textContent = '📌 À conserver';
+  } else {
+    const days = getRemainingDays(note);
+    badge.className = days <= 1 ? 'note-badge ttl-warn' : 'note-badge ttl';
+    badge.textContent = `⏳ J-${days}`;
+  }
+  return badge;
+}
+
+function renderNotes() {
+  const sorted = sortNotes(notes);
+  const notesCard = document.getElementById('notes-card');
+  const displayList = document.getElementById('notes-display-list');
+  const countBadge = document.getElementById('notes-count-badge');
+  const adminList = document.getElementById('admin-notes-list');
+
+  // 1. Mode Consultation (lecture seule)
+  displayList.innerHTML = '';
+  if (sorted.length === 0) {
+    hideEl(notesCard);
+  } else {
+    countBadge.textContent = `${sorted.length} active${sorted.length > 1 ? 's' : ''}`;
+    sorted.forEach((note) => {
+      const item = document.createElement('article');
+      item.className = `note-item${note.keep ? ' kept' : ''}`;
+
+      const meta = document.createElement('div');
+      meta.className = 'note-meta';
+      const dateSpan = document.createElement('span');
+      dateSpan.className = 'note-date';
+      dateSpan.textContent = `🕒 ${formatNoteDate(note.updatedAt || note.createdAt)}`;
+      meta.appendChild(dateSpan);
+      meta.appendChild(createBadgeEl(note));
+
+      const body = document.createElement('p');
+      body.className = 'note-text';
+      body.textContent = note.text;
+
+      item.appendChild(meta);
+      item.appendChild(body);
+      displayList.appendChild(item);
+    });
+    showEl(notesCard);
+  }
+
+  // 2. Mode Gestion (édition / suppression)
+  adminList.innerHTML = '';
+  if (sorted.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'muted small-text';
+    empty.textContent = 'Aucune note active pour le moment.';
+    adminList.appendChild(empty);
+    return;
+  }
+
+  sorted.forEach((note) => {
+    const row = document.createElement('div');
+    row.className = 'admin-note-row';
+
+    const preview = document.createElement('div');
+    preview.className = 'admin-note-preview';
+    preview.textContent = note.text;
+
+    const actions = document.createElement('div');
+    actions.className = 'admin-note-actions';
+    actions.appendChild(createBadgeEl(note));
+
+    const btns = document.createElement('div');
+    btns.className = 'admin-note-btns';
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'btn-mini';
+    editBtn.textContent = '✏️ Modifier';
+    editBtn.addEventListener('click', () => startEditNote(note.id));
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'btn-mini danger';
+    delBtn.textContent = '🗑️';
+    delBtn.setAttribute('aria-label', 'Supprimer la note');
+    delBtn.addEventListener('click', () => deleteNote(note.id));
+
+    btns.appendChild(editBtn);
+    btns.appendChild(delBtn);
+    actions.appendChild(btns);
+
+    row.appendChild(preview);
+    row.appendChild(actions);
+    adminList.appendChild(row);
+  });
+}
+
+function startEditNote(id) {
+  const note = notes.find((n) => n.id === id);
+  if (!note) return;
+  editingNoteId = id;
+  document.getElementById('note-input').value = note.text;
+  document.getElementById('note-keep-toggle').checked = Boolean(note.keep);
+  document.getElementById('note-form-title').textContent = 'Modifier la note';
+  document.getElementById('save-note-btn').textContent = 'Enregistrer la modification';
+  showEl(document.getElementById('cancel-edit-note-btn'));
+  document.getElementById('note-input').focus();
+}
+
+async function deleteNote(id) {
+  const index = notes.findIndex((n) => n.id === id);
+  if (index === -1) return;
+  const [removed] = notes.splice(index, 1);
+  if (editingNoteId === id) resetNoteForm();
+  saveLocalNotes();
+  renderNotes();
+  pushNotesToGist();
+
+  showToast('Note supprimée', 'Annuler', () => {
+    notes.splice(index, 0, removed);
+    saveLocalNotes();
+    renderNotes();
+    pushNotesToGist();
+    showToast('Note restaurée ✓');
+  });
+}
+
+document.getElementById('cancel-edit-note-btn').addEventListener('click', resetNoteForm);
+
+document.getElementById('save-note-btn').addEventListener('click', async () => {
+  const text = document.getElementById('note-input').value.trim();
+  const keep = document.getElementById('note-keep-toggle').checked;
+  if (!text) {
+    showToast('Écrivez un texte avant de valider');
+    return;
+  }
+
+  const now = Date.now();
+  if (editingNoteId) {
+    const target = notes.find((n) => n.id === editingNoteId);
+    if (target) {
+      target.text = text;
+      target.keep = keep;
+      target.updatedAt = now;
+    }
+    resetNoteForm();
+    showToast('Note modifiée ✓');
+  } else {
+    notes.unshift({
+      id: 'note_' + now + '_' + Math.random().toString(36).slice(2, 6),
+      text,
+      keep,
+      createdAt: now,
+      updatedAt: now
+    });
+    resetNoteForm();
+    showToast(keep ? 'Note ajoutée (📌 conservée) ✓' : 'Note ajoutée (7 jours) ✓');
+  }
+
+  saveLocalNotes();
+  renderNotes();
+  await pushNotesToGist();
 });
 
-document.getElementById('clear-note-btn').addEventListener('click', () => {
-  localStorage.removeItem('blondinews_note');
-  renderNote();
-  showToast('Note effacée');
+document.getElementById('connect-gist-btn').addEventListener('click', async () => {
+  const token = document.getElementById('edit-gist-token').value.trim();
+  const gistId = document.getElementById('edit-gist-id').value.trim();
+  if (!token) {
+    showToast('Collez votre token GitHub (scope gist)');
+    return;
+  }
+  saveConfig({ gistToken: token, gistId });
+  applyConfig();
+
+  const ok = gistId ? await syncNotesFromGist() : await pushNotesToGist();
+  showToast(ok ? 'Gist privé synchronisé ✓' : 'Erreur : vérifiez le token ou l’ID Gist');
+});
+
+document.getElementById('disconnect-gist-btn').addEventListener('click', () => {
+  saveConfig({ gistToken: '', gistId: '' });
+  applyConfig();
+  showToast('Gist déconnecté (notes gardées en local)');
 });
 
 // 6. Notifications matinales (07:00 par défaut, modifiables en Mode Gestion)
@@ -313,10 +662,12 @@ function buildMorningBriefBody() {
   const parts = [];
   if (latestWeatherSummary) parts.push(latestWeatherSummary);
   if (latestPsgSummary) parts.push(latestPsgSummary);
-  const note = getSavedNote();
-  if (note && note.text) {
-    const shortNote = note.text.length > 70 ? note.text.slice(0, 67) + '...' : note.text;
-    parts.push(`📝 ${shortNote}`);
+  const sorted = sortNotes(notes);
+  if (sorted.length > 0) {
+    const first = sorted[0].text;
+    const shortNote = first.length > 60 ? first.slice(0, 57) + '...' : first;
+    const extra = sorted.length > 1 ? ` (+${sorted.length - 1})` : '';
+    parts.push(`📝 ${shortNote}${extra}`);
   }
   return parts.length > 0 ? parts.join(' • ') : 'Ouvrez BlondiNews pour consulter votre brief du jour.';
 }
@@ -354,9 +705,7 @@ async function sendLocalMorningNotification(isTest = false) {
 
 document.getElementById('edit-notif-enabled').addEventListener('change', async (e) => {
   const enabled = e.target.checked;
-  if (enabled) {
-    await ensureNotificationPermission();
-  }
+  if (enabled) await ensureNotificationPermission();
   saveConfig({ notifEnabled: enabled });
   applyConfig();
   showToast(enabled ? 'Notifications activées ✓' : 'Notifications désactivées');
@@ -369,9 +718,7 @@ document.getElementById('save-notif-btn').addEventListener('click', async () => 
     return;
   }
   const enabled = document.getElementById('edit-notif-enabled').checked;
-  if (enabled) {
-    await ensureNotificationPermission();
-  }
+  if (enabled) await ensureNotificationPermission();
   saveConfig({ notifTime: timeVal, notifEnabled: enabled });
   applyConfig();
   showToast(`Notification réglée sur ${timeVal} ✓`);
@@ -382,7 +729,6 @@ document.getElementById('test-notif-btn').addEventListener('click', async () => 
   if (ok) showToast('Notification de test envoyée ✓');
 });
 
-// Vérification locale périodique (rattrapage si l'app est ouverte à/après l'heure prévue)
 function checkLocalMorningSchedule() {
   const cfg = getConfig();
   if (!cfg.notifEnabled || !('Notification' in window) || Notification.permission !== 'granted') return;
@@ -395,14 +741,12 @@ function checkLocalMorningSchedule() {
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   const targetMinutes = targetH * 60 + targetM;
 
-  // Déclenche dans une fenêtre de 90 min après l'heure choisie si non encore envoyée aujourd'hui
   if (nowMinutes >= targetMinutes && nowMinutes <= targetMinutes + 90) {
     localStorage.setItem('blondinews_last_notif', todayKey);
     sendLocalMorningNotification(false);
   }
 }
 
-// Abonnement Web Push (pour GitHub Actions téléphone verrouillé)
 function urlBase64ToUint8Array(base64String) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
@@ -550,8 +894,13 @@ hideEl(authError);
 hideEl(installModal);
 
 applyConfig();
-renderNote();
-Promise.all([loadWeather(), loadPSG()]).then(() => {
+
+const initialPurge = purgeExpiredNotes(loadLocalNotes());
+notes = sortNotes(initialPurge.active);
+saveLocalNotes();
+renderNotes();
+
+Promise.all([loadWeather(), loadPSG(), syncNotesFromGist()]).then(() => {
   checkLocalMorningSchedule();
 });
 setInterval(checkLocalMorningSchedule, 60000);

@@ -7,6 +7,7 @@
   --accent: #38bdf8;
   --accent-soft: rgba(56, 189, 248, 0.14);
   --success: #34d399;
+  --warn: #fb923c;
   --psg-red: #da291c;
   --radius: 18px;
 }
@@ -160,10 +161,73 @@ button:active {
 }
 .card-header-row h2 { margin-bottom: 0; }
 
-/* Note du jour (Consultation) */
+/* Notes (Consultation) */
 .note-card {
   border-left: 4px solid var(--accent);
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.08), var(--card) 60%);
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.07), var(--card) 55%);
+}
+
+.notes-display-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.note-item {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  padding: 0.8rem 0.9rem;
+}
+
+.note-item.kept {
+  border-color: rgba(56, 189, 248, 0.32);
+  background: rgba(56, 189, 248, 0.07);
+}
+
+.note-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.note-date {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.note-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.note-badge.keep {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.note-badge.ttl {
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.note-badge.ttl-warn {
+  color: var(--warn);
+  background: rgba(251, 146, 60, 0.16);
+}
+
+.note-text {
+  font-size: 0.94rem;
+  line-height: 1.48;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .timestamp-badge {
@@ -175,15 +239,7 @@ button:active {
   white-space: nowrap;
 }
 
-.note-text {
-  font-size: 0.96rem;
-  line-height: 1.5;
-  color: var(--text);
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-/* Admin Panel */
+/* Admin Panel & Tabs */
 .admin-card {
   border: 1px solid rgba(56, 189, 248, 0.45);
 }
@@ -192,10 +248,38 @@ button:active {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1rem;
+  margin-bottom: 0.9rem;
 }
 .admin-header h2 { margin-bottom: 0.15rem; }
 .admin-sub { font-size: 0.78rem; color: var(--muted); }
+
+.admin-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+  background: var(--bg);
+  padding: 0.3rem;
+  border-radius: 14px;
+  margin-bottom: 1rem;
+}
+
+.tab-btn {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.84rem;
+  min-height: 40px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.tab-btn.active {
+  background: var(--card);
+  color: var(--accent);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
 
 .admin-section {
   display: flex;
@@ -209,10 +293,69 @@ button:active {
   color: var(--text);
 }
 
-.divider {
+/* Admin Notes List */
+.admin-notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-top: 0.95rem;
+  margin-bottom: 0.95rem;
+}
+
+.admin-note-row {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 12px;
+  padding: 0.7rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.admin-note-preview {
+  font-size: 0.88rem;
+  color: var(--text);
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.admin-note-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.admin-note-btns {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.btn-mini {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
   border: none;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  margin: 1rem 0;
+  border-radius: 8px;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  min-height: 34px;
+  cursor: pointer;
+}
+
+.btn-mini.danger {
+  background: rgba(218, 41, 28, 0.18);
+  color: #fca5a5;
+}
+
+.btn-link {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .form-group label {
@@ -321,7 +464,7 @@ textarea {
   transform: translateX(22px);
 }
 
-/* Advanced Push Accordion */
+/* Advanced Accordion */
 .advanced-box {
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -487,7 +630,7 @@ textarea {
   margin-top: 0.45rem;
 }
 
-/* Toast */
+/* Toast avec action Undo */
 .toast {
   position: fixed;
   left: 50%;
@@ -496,13 +639,27 @@ textarea {
   background: #0f172a;
   color: var(--text);
   border: 1px solid rgba(56, 189, 248, 0.4);
-  padding: 0.7rem 1.1rem;
+  padding: 0.65rem 1rem;
   border-radius: 999px;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   font-weight: 600;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
   z-index: 200;
-  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: calc(100vw - 2rem);
+}
+
+.toast-action {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: none;
+  border-radius: 999px;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .app-footer {

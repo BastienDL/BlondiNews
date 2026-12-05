@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0b1120">
   <title>BlondiNews</title>
-  <link rel="manifest" href="manifest.json?v=0.04">
-  <link rel="stylesheet" href="style.css?v=0.04">
+  <link rel="manifest" href="manifest.json?v=0.05">
+  <link rel="stylesheet" href="style.css?v=0.05">
 </head>
 <body>
   <header class="app-header">
     <div class="brand-block">
       <div class="title-row">
         <h1 id="app-title">BlondiNews</h1>
-        <span class="version-badge" id="app-version">V0.04</span>
+        <span class="version-badge" id="app-version">V0.05</span>
       </div>
       <div class="subtitle-row">
         <p id="current-date"></p>
@@ -29,114 +29,158 @@
     </div>
   </header>
 
-  <!-- Panneau Mode Gestion (masqué par défaut en mode Consultation) -->
+  <!-- Panneau Mode Gestion en 3 onglets (masqué par défaut en mode Consultation) -->
   <section id="admin-panel" class="card admin-card hidden" hidden>
     <div class="admin-header">
       <div>
         <h2>Mode Gestion</h2>
-        <p class="admin-sub">Édition des paramètres & notifications</p>
+        <p class="admin-sub" id="gist-sync-status">📱 Stockage local</p>
       </div>
       <button id="logout-btn" class="btn-small" type="button">Quitter</button>
     </div>
 
-    <!-- Bloc Note du jour -->
-    <div class="admin-section">
-      <label for="edit-note" class="section-label">Note du jour :</label>
-      <textarea id="edit-note" rows="3" placeholder="Écrivez une info importante à afficher en mode Consultation..."></textarea>
-      <div class="btn-row">
-        <button id="save-note-btn" class="btn-primary" type="button">Valider la note</button>
-        <button id="clear-note-btn" class="btn-secondary" type="button">Effacer</button>
-      </div>
+    <!-- Barre d'onglets -->
+    <div class="admin-tabs" role="tablist">
+      <button id="tab-btn-notes" class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="notes">📝 Notes</button>
+      <button id="tab-btn-notifs" class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="notifs">🔔 Notifs</button>
+      <button id="tab-btn-app" class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="app">⚙️ App</button>
     </div>
 
-    <hr class="divider">
-
-    <!-- Bloc Notifications matinales -->
-    <div class="admin-section">
-      <div class="notif-header-row">
-        <span class="section-label">Notifications matinales</span>
-        <span id="notif-perm-badge" class="perm-badge">⏳ Non activées</span>
-      </div>
-
-      <div class="toggle-row">
-        <div>
-          <div class="toggle-title">Brief matinal automatique</div>
-          <div class="toggle-sub">Météo, prochain match PSG & note du jour</div>
+    <!-- ONGLET 1 : NOTES -->
+    <div id="tab-panel-notes" class="tab-panel">
+      <div class="admin-section">
+        <div class="notif-header-row">
+          <label for="note-input" id="note-form-title" class="section-label">Nouvelle note</label>
+          <button id="cancel-edit-note-btn" class="btn-link hidden" hidden type="button">Annuler l'édition</button>
         </div>
-        <label class="switch" aria-label="Activer les notifications matinales">
-          <input type="checkbox" id="edit-notif-enabled">
-          <span class="slider"></span>
-        </label>
+        <textarea id="note-input" rows="3" placeholder="Écrivez une note (auto-supprimée après 7 jours sauf si conservée)..."></textarea>
+
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-title">📌 À conserver</div>
+            <div class="toggle-sub">Désactive la suppression automatique à J+7</div>
+          </div>
+          <label class="switch" aria-label="Taguer cette note à conserver">
+            <input type="checkbox" id="note-keep-toggle">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <button id="save-note-btn" class="btn-primary" type="button">Ajouter la note</button>
       </div>
 
-      <div class="form-group">
-        <label for="edit-notif-time">Heure de notification (par défaut 07:00)</label>
-        <input type="time" id="edit-notif-time" value="07:00">
-      </div>
+      <div id="admin-notes-list" class="admin-notes-list"></div>
 
-      <div class="btn-row">
-        <button id="test-notif-btn" class="btn-secondary" type="button">🔔 Tester maintenant</button>
-        <button id="save-notif-btn" class="btn-primary" type="button">Enregistrer l'heure</button>
-      </div>
-
-      <!-- Synchronisation Push arrière-plan (téléphone verrouillé) -->
+      <!-- Synchronisation Gist privé GitHub (Option 2) -->
       <details class="advanced-box">
-        <summary>Push téléphone verrouillé (GitHub Actions)</summary>
+        <summary>☁️ Synchro GitHub Gist privé (notes.json)</summary>
         <div class="advanced-content">
           <p class="muted small-text">
-            Pour recevoir le brief même appli fermée, collez votre clé publique VAPID puis copiez l'abonnement dans les secrets GitHub (<code>PUSH_SUBSCRIPTION</code>).
+            Synchronise vos notes dans un fichier <code>notes.json</code> sur un Gist secret GitHub (invisible du public). Créez un token avec la permission <code>gist</code>.
           </p>
           <div class="form-group">
-            <label for="edit-vapid-key">Clé publique VAPID</label>
-            <input type="text" id="edit-vapid-key" placeholder="BEl62iUYgUivxIkv69yViEuiBIa...">
+            <label for="edit-gist-token">Token GitHub (scope gist)</label>
+            <input type="password" id="edit-gist-token" placeholder="ghp_xxxxxxxxxxxx" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label for="edit-gist-id">ID du Gist (laissez vide pour le créer auto)</label>
+            <input type="text" id="edit-gist-id" placeholder="Ex: a1b2c3d4e5f6...">
           </div>
           <div class="btn-row">
-            <button id="subscribe-push-btn" class="btn-primary" type="button">Activer Push</button>
-            <button id="copy-sub-btn" class="btn-secondary hidden" hidden type="button">📋 Copier JSON</button>
-          </div>
-          <p id="push-status-text" class="muted small-text"></p>
-          <div class="config-snippet-box">
-            <div class="snippet-label">Synchro serveur (<code>data/config.json</code>) :</div>
-            <pre id="server-config-preview"></pre>
+            <button id="connect-gist-btn" class="btn-primary" type="button">Connecter / Synchro</button>
+            <button id="disconnect-gist-btn" class="btn-secondary hidden" hidden type="button">Déconnecter</button>
           </div>
         </div>
       </details>
     </div>
 
-    <hr class="divider">
+    <!-- ONGLET 2 : NOTIFICATIONS -->
+    <div id="tab-panel-notifs" class="tab-panel hidden" hidden>
+      <div class="admin-section">
+        <div class="notif-header-row">
+          <span class="section-label">Notifications matinales</span>
+          <span id="notif-perm-badge" class="perm-badge">⏳ Non activées</span>
+        </div>
 
-    <!-- Bloc Paramètres généraux -->
-    <div class="admin-section">
-      <div class="form-group">
-        <label for="edit-title">Titre de l'application</label>
-        <input type="text" id="edit-title" placeholder="BlondiNews">
-      </div>
-      <div class="form-group">
-        <label for="edit-city">Ville (Météo)</label>
-        <input type="text" id="edit-city" placeholder="Orléans">
-      </div>
-      <div class="form-row">
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-title">Brief matinal automatique</div>
+            <div class="toggle-sub">Météo, prochain match PSG & notes actives</div>
+          </div>
+          <label class="switch" aria-label="Activer les notifications matinales">
+            <input type="checkbox" id="edit-notif-enabled">
+            <span class="slider"></span>
+          </label>
+        </div>
+
         <div class="form-group">
-          <label for="edit-lat">Latitude</label>
-          <input type="number" step="0.0001" id="edit-lat">
+          <label for="edit-notif-time">Heure de notification (par défaut 07:00)</label>
+          <input type="time" id="edit-notif-time" value="07:00">
+        </div>
+
+        <div class="btn-row">
+          <button id="test-notif-btn" class="btn-secondary" type="button">🔔 Tester</button>
+          <button id="save-notif-btn" class="btn-primary" type="button">Enregistrer</button>
+        </div>
+
+        <details class="advanced-box">
+          <summary>Push téléphone verrouillé (GitHub Actions)</summary>
+          <div class="advanced-content">
+            <p class="muted small-text">
+              Pour recevoir le brief même appli fermée, collez votre clé publique VAPID puis copiez l'abonnement dans les secrets GitHub (<code>PUSH_SUBSCRIPTION</code>).
+            </p>
+            <div class="form-group">
+              <label for="edit-vapid-key">Clé publique VAPID</label>
+              <input type="text" id="edit-vapid-key" placeholder="BEl62iUYgUivxIkv69yViEuiBIa...">
+            </div>
+            <div class="btn-row">
+              <button id="subscribe-push-btn" class="btn-primary" type="button">Activer Push</button>
+              <button id="copy-sub-btn" class="btn-secondary hidden" hidden type="button">📋 Copier JSON</button>
+            </div>
+            <p id="push-status-text" class="muted small-text"></p>
+            <div class="config-snippet-box">
+              <div class="snippet-label">Synchro serveur (<code>data/config.json</code>) :</div>
+              <pre id="server-config-preview"></pre>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <!-- ONGLET 3 : PARAMÈTRES APP -->
+    <div id="tab-panel-app" class="tab-panel hidden" hidden>
+      <div class="admin-section">
+        <div class="form-group">
+          <label for="edit-title">Titre de l'application</label>
+          <input type="text" id="edit-title" placeholder="BlondiNews">
         </div>
         <div class="form-group">
-          <label for="edit-lon">Longitude</label>
-          <input type="number" step="0.0001" id="edit-lon">
+          <label for="edit-city">Ville (Météo)</label>
+          <input type="text" id="edit-city" placeholder="Orléans">
         </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="edit-lat">Latitude</label>
+            <input type="number" step="0.0001" id="edit-lat">
+          </div>
+          <div class="form-group">
+            <label for="edit-lon">Longitude</label>
+            <input type="number" step="0.0001" id="edit-lon">
+          </div>
+        </div>
+        <button id="save-config-btn" class="btn-primary" type="button">Enregistrer les paramètres</button>
       </div>
-      <button id="save-config-btn" class="btn-primary" type="button">Enregistrer les paramètres</button>
     </div>
   </section>
 
   <main>
-    <!-- Carte Note du jour (lecture seule en mode Consultation) -->
-    <section class="card note-card hidden" id="note-card" hidden>
+    <!-- Carte Notes (lecture seule en mode Consultation) -->
+    <section class="card note-card hidden" id="notes-card" hidden>
       <div class="card-header-row">
-        <h2>Note du jour</h2>
-        <span id="note-timestamp" class="timestamp-badge"></span>
+        <h2>Notes</h2>
+        <span id="notes-count-badge" class="timestamp-badge">0</span>
       </div>
-      <p id="note-display" class="note-text"></p>
+      <div id="notes-display-list" class="notes-display-list"></div>
     </section>
 
     <section class="card" id="weather-card">
@@ -156,7 +200,7 @@
   </main>
 
   <footer class="app-footer">
-    <span>BlondiNews • V0.04</span>
+    <span>BlondiNews • V0.05</span>
   </footer>
 
   <!-- Bottom-sheet Mot de passe (Mode Gestion) -->
@@ -188,9 +232,12 @@
     </div>
   </div>
 
-  <!-- Toast de confirmation -->
-  <div id="toast" class="toast hidden" hidden role="status" aria-live="polite"></div>
+  <!-- Toast de confirmation / Annuler (Undo) -->
+  <div id="toast" class="toast hidden" hidden role="status" aria-live="polite">
+    <span id="toast-message"></span>
+    <button id="toast-action" class="toast-action hidden" hidden type="button">Annuler</button>
+  </div>
 
-  <script src="app.js?v=0.04"></script>
+  <script src="app.js?v=0.05"></script>
 </body>
 </html>
