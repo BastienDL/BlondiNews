@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f172a">
+  <title>Mon Brief Matinal</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Mon Brief</h1>
+    <p id="current-date"></p>
+  </header>
+
+  <main>
+    <section class="card" id="weather-card">
+      <h2>Météo (Orléans)</h2>
+      <div id="weather-content" class="loading">Chargement...</div>
+    </section>
+
+    <section class="card" id="psg-card">
+      <h2>Calendrier PSG</h2>
+      <div id="psg-content" class="loading">Chargement...</div>
+    </section>
+
+    <section class="card" id="calendar-card">
+      <h2>Agenda du jour</h2>
+      <p class="muted">Connexion Google Agenda à configurer à l'étape suivante.</p>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
