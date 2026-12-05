@@ -63,7 +63,16 @@
       "paques",
       "saint_valentin",
       "nouvel_an"
-    ]
+    ],
+    "version": "1.0.0",
+    "senderRoutine": {
+      "tuesdayLunch": "soccer",
+      "remoteWorkDays": [
+        "mercredi",
+        "vendredi"
+      ],
+      "regularSport": "musculation"
+    }
   },
   "phrases": [
     {
@@ -1428,6 +1437,160 @@
         "ma-cherie"
       ],
       "text": "Pour tout ce qu'on est, pour tout ce qu'on aime et pour tout ce qu'on va encore vivre : je t'aime de tout mon cœur, ma chérie."
+    },
+    {
+      "id": 101,
+      "category": "contexte_meteo_pluie",
+      "trigger": {
+        "type": "context",
+        "context": "rain"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "pluie",
+        "orleans",
+        "meteo",
+        "ma-princesse"
+      ],
+      "text": "Ciel gris et pluie sur Orléans aujourd'hui, mais tu restes mon plus beau rayon de soleil, Ma princesse."
+    },
+    {
+      "id": 102,
+      "category": "contexte_meteo_pluie",
+      "trigger": {
+        "type": "context",
+        "context": "rain"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "pluie",
+        "cocon",
+        "lecture",
+        "ma-cherie"
+      ],
+      "text": "Temps parfait pour un plaid, un bon livre fantastique et Louna blottie près de nous ce soir, ma chérie."
+    },
+    {
+      "id": 103,
+      "category": "contexte_psg",
+      "trigger": {
+        "type": "context",
+        "context": "psg_match"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "psg",
+        "match",
+        "mon-amoureuse"
+      ],
+      "text": "Jour de match pour ton Blondinours, mais peu importe le score : ma plus belle victoire, c'est toi, mon amoureuse."
+    },
+    {
+      "id": 104,
+      "category": "contexte_psg",
+      "trigger": {
+        "type": "context",
+        "context": "psg_match"
+      },
+      "tone": "taquin_moqueur",
+      "tags": [
+        "psg",
+        "match",
+        "tete-de-noeud"
+      ],
+      "text": "Alerte match du PSG en approche, tête de nœud ! Promis je reste tendre et disponible pour tes câlins à la mi-temps, La chérie."
+    },
+    {
+      "id": 105,
+      "category": "contexte_soccer",
+      "trigger": {
+        "type": "context",
+        "context": "soccer_tuesday"
+      },
+      "tone": "taquin_moqueur",
+      "tags": [
+        "soccer",
+        "mardi",
+        "foot",
+        "ma-cherie"
+      ],
+      "text": "Mardi midi rime souvent avec soccer pour ton Blondi : j'essaie de marquer des buts, mais le plus beau reste d'avoir conquis ton cœur, ma chérie."
+    },
+    {
+      "id": 106,
+      "category": "contexte_soccer",
+      "trigger": {
+        "type": "context",
+        "context": "soccer_tuesday"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "soccer",
+        "mardi",
+        "ma-princesse"
+      ],
+      "text": "Entre un petit soccer du mardi midi et le reste de la journée, je garde toujours une pensée douce pour toi, Ma princesse."
+    },
+    {
+      "id": 107,
+      "category": "contexte_teletravail",
+      "trigger": {
+        "type": "context",
+        "context": "teletravail"
+      },
+      "tone": "doux_romantique",
+      "tags": [
+        "teletravail",
+        "mercredi",
+        "vendredi",
+        "mon-amoureuse"
+      ],
+      "text": "Journée télétravail à la maison : rien de mieux que de bosser au calme près de Louna en pensant à toi, mon amoureuse."
+    },
+    {
+      "id": 108,
+      "category": "contexte_teletravail",
+      "trigger": {
+        "type": "context",
+        "context": "teletravail"
+      },
+      "tone": "taquin_moqueur",
+      "tags": [
+        "teletravail",
+        "tete-de-linotte",
+        "la-cherie"
+      ],
+      "text": "Mode télétravail activé pour ton Blondinours aujourd'hui — pas de costume obligatoire, mais toujours 100 % amoureux de ma tête de linotte, La chérie."
+    },
+    {
+      "id": 109,
+      "category": "contexte_muscu",
+      "trigger": {
+        "type": "context",
+        "context": "muscu"
+      },
+      "tone": "taquin_moqueur",
+      "tags": [
+        "muscu",
+        "sport",
+        "ma-princesse"
+      ],
+      "text": "Séance muscu en tête pour ton Blondi : il faut bien rester en forme pour porter tous les sacs de shopping de Ma princesse !"
+    },
+    {
+      "id": 110,
+      "category": "contexte_muscu",
+      "trigger": {
+        "type": "context",
+        "context": "muscu"
+      },
+      "tone": "affectueux",
+      "tags": [
+        "muscu",
+        "sport",
+        "ma-cherie"
+      ],
+      "text": "Même après une bonne séance de muscu, ma plus grande force reste ta tendresse, ma chérie."
     }
   ]
 }
