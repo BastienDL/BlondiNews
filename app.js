@@ -1,11 +1,13 @@
-// BlondiNews - V1.4.0
-const APP_VERSION = 'V1.4.0';
+// BlondiNews - V1.5.0
+const APP_VERSION = 'V1.5.0';
 const NOTE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 jours
 const GIST_FILENAME = 'notes.json';
 const GIST_STATUS_FILENAME = 'status.json';
 const GIST_BRIEFS_FILENAME = 'briefs.json';
 const GIST_POSTCARDS_FILENAME = 'postcards.json';
-const POSTCARDS_STATE_KEY = 'blondinews_postcards_v140';
+const POSTCARDS_STATE_KEY = 'blondinews_postcards_v150';
+const POSTCARD_PHOTO_TTL_MS = 24 * 60 * 60 * 1000; // 24h glissantes
+const MEDIA_CACHE_NAME = 'blondinews-media-v150';
 const GCAL_SCOPE = 'https://www.googleapis.com/auth/calendar.readonly';
 const GCAL_TOKEN_KEY = 'blondinews_gcal_token';
 const GCAL_CACHE_KEY = 'blondinews_gcal_cache';
@@ -280,8 +282,8 @@ function applyTheme(themeName, silent = true) {
   const cockpitImg = document.getElementById('cockpit-img');
   if (cockpitImg) {
     cockpitImg.src = currentTheme === 'sakura'
-      ? 'icons/cockpit-sakura.jpg?v=1.4.0'
-      : 'icons/cockpit-hud.jpg?v=1.4.0';
+      ? 'icons/cockpit-sakura.jpg?v=1.5.0'
+      : 'icons/cockpit-hud.jpg?v=1.5.0';
     cockpitImg.alt = currentTheme === 'sakura'
       ? 'Cockpit Sakura rosé BlondiNews'
       : 'Cockpit holographique BlondiNews';
@@ -529,7 +531,7 @@ document.addEventListener('visibilitychange', () => {
 // 1. Enregistrement du Service Worker
 let swRegistration = null;
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=1.4.0').then((reg) => {
+  navigator.serviceWorker.register('./sw.js?v=1.5.0').then((reg) => {
     swRegistration = reg;
     updatePushUI();
   });
@@ -810,6 +812,10 @@ function loadLocalNotes() {
 function saveLocalNotes() {
   localStorage.setItem('blondinews_notes', JSON.stringify(notes));
   renderBriefEditors();
+  if (typeof renderTodayLoveCard === 'function' && lovePhrasesPool.length > 0) {
+    renderTodayLoveCard();
+    renderPostcardAdminUI();
+  }
 }
 
 function updateGistStatusUI(customLabel = null) {
@@ -1512,7 +1518,7 @@ document.getElementById('gcal-refresh-btn').addEventListener('click', () => {
 });
 
 // 6b. Mot doux quotidien & gestion unitaire des briefs (Aujourd'hui & Demain)
-// Correctif V1.4.0 : les phrases à date/fête fixe ne sortent JAMAIS en dehors de leur fenêtre !
+// Correctif V1.5.0 : les phrases à date/fête fixe ne sortent JAMAIS en dehors de leur fenêtre !
 const LOVE_CYCLE_KEY = 'blondinews_love_cycle_v110';
 let lovePhrasesPool = [];
 let briefsState = {}; // { 'YYYY-MM-DD': { includeLove: true, phraseId: number, customText: string|null } }
@@ -1686,22 +1692,82 @@ function getPhraseById(id) {
   return lovePhrasesPool.find((p) => p.id === id) || null;
 }
 
-// 6c. Cartes Postales Souvenirs & Galerie (postcards.json dans Gist privé + cache local)
+// 6c. Cartes Postales Souvenirs (texte sur photo, 24h glissantes, notes incluses, favoris & Pile 3D)
 let postcardsState = {
-  daily: null, // { dateKey, photoDataUrl, caption, updatedAt }
-  archives: [] // [{ id, dateKey, dateLabel, text, photoDataUrl, archivedAt }]
+  daily: null, // { dateKey, photoDataUrl, photoPublishedAt, photoExpiresAt, caption, includeNotes, updatedAt }
+  archives: [] // [{ id, dateKey, dateLabel, stampLabel, text, photoDataUrl, includedNotes, favorite, archivedAt }]
 };
-let pendingAdminPhotoDataUrl = null;
+let pendingAdminPhotoDataUrl = null; // null = inchangé, '' = retirée, 'data:...' = nouvelle photo
 let selectedDetailPostcardId = null;
+let galleryFilterMode = 'all'; // 'all' | 'fav'
+let galleryViewMode = 'deck';  // 'deck' | 'grid'
+let deckActiveIndex = 0;
+
+function isDailyPhotoActive(daily, nowMs = Date.now()) {
+  if (!daily || !daily.photoDataUrl) return false;
+  const expiresAt = Number(daily.photoExpiresAt || 0);
+  if (expiresAt > 0) return nowMs < expiresAt;
+  const publishedAt = Number(daily.photoPublishedAt || daily.updatedAt || 0);
+  if (publishedAt > 0) return (nowMs - publishedAt) < POSTCARD_PHOTO_TTL_MS;
+  return daily.dateKey === getTodayDateKey();
+}
+
+function getDailyPhotoRemainingLabel(daily, nowMs = Date.now()) {
+  if (!isDailyPhotoActive(daily, nowMs)) return '';
+  const expiresAt = Number(daily.photoExpiresAt || ((daily.photoPublishedAt || daily.updatedAt || nowMs) + POSTCARD_PHOTO_TTL_MS));
+  const remMs = Math.max(0, expiresAt - nowMs);
+  const remHours = Math.floor(remMs / 3600000);
+  if (remHours >= 1) return `⏳ ${remHours}h restante${remHours > 1 ? 's' : ''}`;
+  const remMin = Math.max(1, Math.ceil(remMs / 60000));
+  return `⏳ ${remMin} min`;
+}
+
+function pruneExpiredDailyPostcard() {
+  if (!postcardsState.daily) return false;
+  const nowMs = Date.now();
+  let changed = false;
+
+  if (postcardsState.daily.photoDataUrl && !isDailyPhotoActive(postcardsState.daily, nowMs)) {
+    postcardsState.daily.photoDataUrl = null;
+    postcardsState.daily.photoPublishedAt = null;
+    postcardsState.daily.photoExpiresAt = null;
+    changed = true;
+  }
+
+  // Si aucune photo active et que la date est passée, on remet à zéro la carte quotidienne
+  if (!postcardsState.daily.photoDataUrl && postcardsState.daily.dateKey && postcardsState.daily.dateKey !== getTodayDateKey()) {
+    postcardsState.daily = null;
+    changed = true;
+  }
+
+  if (changed) {
+    saveLocalPostcardsState();
+    syncDailyPhotoNotificationCache();
+  }
+  return changed;
+}
 
 function loadLocalPostcardsState() {
   try {
-    const raw = JSON.parse(localStorage.getItem(POSTCARDS_STATE_KEY) || 'null');
+    const raw = JSON.parse(localStorage.getItem(POSTCARDS_STATE_KEY) || localStorage.getItem('blondinews_postcards_v140') || 'null');
     if (raw && typeof raw === 'object') {
-      return {
-        daily: raw.daily && raw.daily.dateKey === getTodayDateKey() ? raw.daily : null,
-        archives: Array.isArray(raw.archives) ? raw.archives : []
+      const state = {
+        daily: raw.daily || null,
+        archives: Array.isArray(raw.archives) ? raw.archives.map((a) => ({
+          ...a,
+          favorite: Boolean(a.favorite),
+          includedNotes: Array.isArray(a.includedNotes) ? a.includedNotes : []
+        })) : []
       };
+      if (state.daily && state.daily.photoDataUrl && !isDailyPhotoActive(state.daily)) {
+        state.daily.photoDataUrl = null;
+        state.daily.photoPublishedAt = null;
+        state.daily.photoExpiresAt = null;
+      }
+      if (state.daily && !state.daily.photoDataUrl && state.daily.dateKey !== getTodayDateKey()) {
+        state.daily = null;
+      }
+      return state;
     }
   } catch {}
   return { daily: null, archives: [] };
@@ -1712,9 +1778,8 @@ function saveLocalPostcardsState() {
 }
 
 function mergeRemotePostcardsState(remotePc) {
-  const todayKey = getTodayDateKey();
-  const remoteDaily = remotePc.daily && remotePc.daily.dateKey === todayKey ? remotePc.daily : null;
-  const localDaily = postcardsState.daily && postcardsState.daily.dateKey === todayKey ? postcardsState.daily : null;
+  const remoteDaily = remotePc.daily || null;
+  const localDaily = postcardsState.daily || null;
 
   if (remoteDaily && localDaily) {
     postcardsState.daily = (remoteDaily.updatedAt || 0) >= (localDaily.updatedAt || 0) ? remoteDaily : localDaily;
@@ -1724,12 +1789,44 @@ function mergeRemotePostcardsState(remotePc) {
 
   const byId = new Map();
   (postcardsState.archives || []).forEach((item) => {
-    if (item && item.id) byId.set(item.id, item);
+    if (item && item.id) byId.set(item.id, { ...item, favorite: Boolean(item.favorite), includedNotes: Array.isArray(item.includedNotes) ? item.includedNotes : [] });
   });
   (Array.isArray(remotePc.archives) ? remotePc.archives : []).forEach((item) => {
-    if (item && item.id) byId.set(item.id, item);
+    if (item && item.id) {
+      const prev = byId.get(item.id);
+      const fav = prev && (prev.updatedAt || 0) > (item.updatedAt || 0) ? Boolean(prev.favorite) : Boolean(item.favorite);
+      byId.set(item.id, {
+        ...item,
+        favorite: fav,
+        includedNotes: Array.isArray(item.includedNotes) ? item.includedNotes : []
+      });
+    }
   });
   postcardsState.archives = Array.from(byId.values()).sort((a, b) => (b.archivedAt || 0) - (a.archivedAt || 0));
+  pruneExpiredDailyPostcard();
+  syncDailyPhotoNotificationCache();
+}
+
+async function syncDailyPhotoNotificationCache() {
+  if (!('caches' in window)) return;
+  try {
+    const cache = await caches.open(MEDIA_CACHE_NAME);
+    const daily = postcardsState.daily;
+    if (daily && isDailyPhotoActive(daily)) {
+      const res = await fetch(daily.photoDataUrl);
+      const blob = await res.blob();
+      const expiresAt = Number(daily.photoExpiresAt || ((daily.photoPublishedAt || daily.updatedAt || Date.now()) + POSTCARD_PHOTO_TTL_MS));
+      const cachedResp = new Response(blob, {
+        headers: {
+          'Content-Type': 'image/jpeg',
+          'X-Expires-At': String(expiresAt)
+        }
+      });
+      await cache.put('./daily-postcard.jpg', cachedResp);
+    } else {
+      await cache.delete('./daily-postcard.jpg');
+    }
+  } catch {}
 }
 
 function compressImageFileToJpegDataUrl(file, maxSide = 900, quality = 0.78) {
@@ -1772,7 +1869,13 @@ function compressImageFileToJpegDataUrl(file, maxSide = 900, quality = 0.78) {
   });
 }
 
+function getActiveNotesTextsForPostcard() {
+  const { active } = purgeExpiredNotes(notes || []);
+  return sortNotes(active).map((n) => n.text.trim()).filter(Boolean);
+}
+
 function getTodayPostcardSnapshot() {
+  pruneExpiredDailyPostcard();
   const todayKey = getTodayDateKey();
   const { targetDate, entry } = ensureBriefEntryForDay(0, false);
   const phrase = getPhraseById(entry.phraseId);
@@ -1780,9 +1883,14 @@ function getTodayPostcardSnapshot() {
     ? resolveAdaptivePhraseText(phrase.text, targetDate)
     : 'Où que je sois aujourd’hui, ma chérie, tu restes ma plus belle pensée.';
 
-  const daily = postcardsState.daily && postcardsState.daily.dateKey === todayKey ? postcardsState.daily : null;
-  const text = (daily && daily.caption && daily.caption.trim()) ? daily.caption.trim() : defaultQuote;
-  const photoDataUrl = (daily && daily.photoDataUrl) ? daily.photoDataUrl : null;
+  const daily = postcardsState.daily;
+  const hasPhoto = isDailyPhotoActive(daily);
+  const captionActive = daily && (hasPhoto || daily.dateKey === todayKey) && daily.caption && daily.caption.trim();
+  const text = captionActive ? daily.caption.trim() : defaultQuote;
+  const photoDataUrl = hasPhoto ? daily.photoDataUrl : null;
+  const includeNotes = Boolean(daily && (hasPhoto || daily.dateKey === todayKey) && daily.includeNotes);
+  const includedNotes = includeNotes ? getActiveNotesTextsForPostcard() : [];
+
   const dateLabel = targetDate.toLocaleDateString('fr-FR', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
   });
@@ -1790,43 +1898,82 @@ function getTodayPostcardSnapshot() {
     day: '2-digit', month: 'short', year: 'numeric'
   }).toUpperCase();
 
-  return { dateKey: todayKey, dateLabel, stampLabel, text, photoDataUrl, entry, phrase };
+  return {
+    dateKey: todayKey,
+    dateLabel,
+    stampLabel,
+    text,
+    photoDataUrl,
+    includeNotes,
+    includedNotes,
+    entry,
+    phrase
+  };
+}
+
+function renderNotesIntoBox(boxEl, noteLines, lineClass) {
+  if (!boxEl) return;
+  boxEl.innerHTML = '';
+  if (!Array.isArray(noteLines) || noteLines.length === 0) {
+    hideEl(boxEl);
+    return;
+  }
+  noteLines.forEach((line) => {
+    const row = document.createElement('div');
+    row.className = lineClass;
+    row.textContent = `📝 ${line}`;
+    boxEl.appendChild(row);
+  });
+  showEl(boxEl);
 }
 
 function isTodayPostcardAlreadyArchived(snap) {
+  const notesSig = JSON.stringify(snap.includedNotes || []);
   return (postcardsState.archives || []).some(
-    (a) => a.dateKey === snap.dateKey && a.text === snap.text && (a.photoDataUrl || null) === (snap.photoDataUrl || null)
+    (a) =>
+      a.dateKey === snap.dateKey &&
+      a.text === snap.text &&
+      (a.photoDataUrl || null) === (snap.photoDataUrl || null) &&
+      JSON.stringify(a.includedNotes || []) === notesSig
   );
 }
 
 function renderTodayLoveCard() {
   const snap = getTodayPostcardSnapshot();
   const titleEl = document.getElementById('love-card-title');
-  const textEl = document.getElementById('love-quote-text');
   const badgeEl = document.getElementById('love-badge');
   const photoFrame = document.getElementById('postcard-photo-frame');
   const photoImg = document.getElementById('postcard-photo-img');
   const stampEl = document.getElementById('postcard-stamp-date');
+  const overlayQuote = document.getElementById('postcard-overlay-quote');
+  const overlayNotes = document.getElementById('postcard-overlay-notes');
+  const textOnlyBox = document.getElementById('postcard-text-only-box');
+  const textEl = document.getElementById('love-quote-text');
+  const textNotesBox = document.getElementById('love-card-notes-box');
   const archiveBtn = document.getElementById('archive-postcard-btn');
   const galleryCountBadge = document.getElementById('gallery-count-badge');
-
-  if (textEl) textEl.textContent = `« ${snap.text} »`;
 
   if (snap.photoDataUrl && photoFrame && photoImg) {
     photoImg.src = snap.photoDataUrl;
     if (stampEl) stampEl.textContent = snap.stampLabel;
+    if (overlayQuote) overlayQuote.textContent = `« ${snap.text} »`;
+    renderNotesIntoBox(overlayNotes, snap.includedNotes, 'postcard-overlay-note-line');
     showEl(photoFrame);
+    hideEl(textOnlyBox);
     if (titleEl) titleEl.textContent = '📮 Carte postale du jour';
-  } else if (photoFrame) {
+  } else {
     hideEl(photoFrame);
-    if (titleEl) titleEl.textContent = '💙 Mot doux du jour';
+    showEl(textOnlyBox);
+    if (textEl) textEl.textContent = `« ${snap.text} »`;
+    renderNotesIntoBox(textNotesBox, snap.includedNotes, 'love-card-note-line');
+    if (titleEl) titleEl.textContent = snap.includedNotes.length > 0 ? '📮 Carte du jour' : '💙 Mot doux du jour';
   }
 
   if (badgeEl && snap.phrase) {
     const isSpecial = isDateReservedPhrase(snap.phrase);
     const isContext = snap.phrase.trigger && snap.phrase.trigger.type === 'context';
     const notifFlag = snap.entry.includeLove === false ? ' • Off notif' : '';
-    const baseTag = snap.photoDataUrl ? '📸 Souvenir' : (isSpecial ? '✨ Moment clé' : (isContext ? '⚡ Contextuel' : '💌 Mot doux'));
+    const baseTag = snap.photoDataUrl ? '📸 Carte postale' : (isSpecial ? '✨ Moment clé' : (isContext ? '⚡ Contextuel' : '💌 Mot doux'));
     badgeEl.textContent = baseTag + notifFlag;
   }
 
@@ -1841,23 +1988,45 @@ function renderTodayLoveCard() {
 }
 
 function renderPostcardAdminUI() {
-  const todayKey = getTodayDateKey();
-  const daily = postcardsState.daily && postcardsState.daily.dateKey === todayKey ? postcardsState.daily : null;
-  const activePhoto = pendingAdminPhotoDataUrl !== null ? pendingAdminPhotoDataUrl : (daily && daily.photoDataUrl ? daily.photoDataUrl : '');
+  pruneExpiredDailyPostcard();
+  const daily = postcardsState.daily;
+  const hasSavedPhoto = isDailyPhotoActive(daily);
+  const activePhoto = pendingAdminPhotoDataUrl !== null
+    ? pendingAdminPhotoDataUrl
+    : (hasSavedPhoto ? daily.photoDataUrl : '');
 
   const previewBox = document.getElementById('postcard-admin-preview-box');
   const previewImg = document.getElementById('postcard-admin-preview-img');
+  const previewText = document.getElementById('postcard-admin-preview-text');
+  const previewNotes = document.getElementById('postcard-admin-preview-notes');
   const removeBtn = document.getElementById('postcard-remove-photo-btn');
   const statusBadge = document.getElementById('postcard-admin-status');
   const captionInput = document.getElementById('postcard-caption-input');
+  const includeNotesToggle = document.getElementById('postcard-include-notes-toggle');
   const countAdmin = document.getElementById('postcard-archive-count-admin');
+
+  const snap = getTodayPostcardSnapshot();
+  const draftCaption = captionInput ? captionInput.value.trim() : '';
+  const previewQuote = draftCaption || snap.text;
+  const willIncludeNotes = includeNotesToggle ? includeNotesToggle.checked : Boolean(daily && daily.includeNotes);
 
   if (activePhoto && previewBox && previewImg) {
     previewImg.src = activePhoto;
+    if (previewText) previewText.textContent = `« ${previewQuote} »`;
+    renderNotesIntoBox(
+      previewNotes,
+      willIncludeNotes ? getActiveNotesTextsForPostcard() : [],
+      'postcard-overlay-note-line'
+    );
     showEl(previewBox);
     showEl(removeBtn);
     if (statusBadge) {
-      statusBadge.textContent = '📸 Photo prête';
+      if (pendingAdminPhotoDataUrl) {
+        statusBadge.textContent = '📸 Prête (24h dès publication)';
+      } else {
+        const rem = getDailyPhotoRemainingLabel(daily);
+        statusBadge.textContent = rem ? `📸 ${rem}` : '📸 Photo active';
+      }
       statusBadge.className = 'perm-badge granted';
     }
   } else {
@@ -1872,10 +2041,14 @@ function renderPostcardAdminUI() {
   if (captionInput && document.activeElement !== captionInput) {
     captionInput.value = (daily && daily.caption) ? daily.caption : '';
   }
+  if (includeNotesToggle && document.activeElement !== includeNotesToggle) {
+    includeNotesToggle.checked = Boolean(daily && daily.includeNotes);
+  }
 
   const count = (postcardsState.archives || []).length;
+  const favCount = (postcardsState.archives || []).filter((a) => a.favorite).length;
   if (countAdmin) {
-    countAdmin.textContent = `${count} souvenir${count > 1 ? 's' : ''} archivé${count > 1 ? 's' : ''}`;
+    countAdmin.textContent = `${count} souvenir${count > 1 ? 's' : ''} (${favCount} ⭐)`;
   }
 }
 
@@ -1889,9 +2062,13 @@ async function archiveTodayPostcard() {
     id: 'pc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
     dateKey: snap.dateKey,
     dateLabel: snap.dateLabel,
+    stampLabel: snap.stampLabel,
     text: snap.text,
     photoDataUrl: snap.photoDataUrl || null,
-    archivedAt: Date.now()
+    includedNotes: snap.includedNotes || [],
+    favorite: false,
+    archivedAt: Date.now(),
+    updatedAt: Date.now()
   };
   postcardsState.archives = [item, ...(postcardsState.archives || [])];
   saveLocalPostcardsState();
@@ -1902,31 +2079,300 @@ async function archiveTodayPostcard() {
   await pushGistState();
 }
 
-function renderSouvenirsGallery() {
-  const grid = document.getElementById('gallery-grid');
-  const subtitle = document.getElementById('gallery-subtitle');
-  if (!grid) return;
+async function togglePostcardFavorite(id) {
+  const item = (postcardsState.archives || []).find((a) => a.id === id);
+  if (!item) return;
+  item.favorite = !item.favorite;
+  item.updatedAt = Date.now();
+  saveLocalPostcardsState();
+  renderPostcardAdminUI();
+  renderSouvenirsGallery();
+  if (selectedDetailPostcardId === id) {
+    updateDetailFavButton(item);
+  }
+  showToast(item.favorite ? 'Ajouté aux Favoris ⭐' : 'Retiré des Favoris');
+  await pushGistState();
+}
 
-  const list = postcardsState.archives || [];
+function getFilteredArchives() {
+  const all = postcardsState.archives || [];
+  return galleryFilterMode === 'fav' ? all.filter((a) => a.favorite) : all;
+}
+
+function getDeckPositionClass(offset) {
+  if (offset === 0) return 'pos-center';
+  if (offset === -1) return 'pos-left-1';
+  if (offset === 1) return 'pos-right-1';
+  if (offset === -2) return 'pos-left-2';
+  if (offset === 2) return 'pos-right-2';
+  return 'pos-hidden';
+}
+
+function attach3DCardInteraction(cardEl, index, totalCount) {
+  const glareEl = cardEl.querySelector('.deck-card-glare');
+  let startX = 0;
+  let startY = 0;
+  let lastDx = 0;
+  let isPointerDown = false;
+  let isSwiping = false;
+  let moved = false;
+
+  const resetTransform = () => {
+    cardEl.classList.remove('is-dragging');
+    cardEl.style.transform = '';
+    if (glareEl) glareEl.style.opacity = '0';
+  };
+
+  cardEl.addEventListener('pointerdown', (e) => {
+    if (index !== deckActiveIndex) return;
+    if (e.target.closest('button')) return;
+    isPointerDown = true;
+    isSwiping = false;
+    moved = false;
+    startX = e.clientX;
+    startY = e.clientY;
+    lastDx = 0;
+    cardEl.classList.add('is-dragging');
+    if (cardEl.setPointerCapture) {
+      try { cardEl.setPointerCapture(e.pointerId); } catch {}
+    }
+  });
+
+  cardEl.addEventListener('pointermove', (e) => {
+    if (!isPointerDown || index !== deckActiveIndex) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    lastDx = dx;
+    if (Math.abs(dx) > 6 || Math.abs(dy) > 6) moved = true;
+
+    const rect = cardEl.getBoundingClientRect();
+    const relX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const relY = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+
+    if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+      isSwiping = true;
+      const clampedDx = Math.max(-150, Math.min(150, dx));
+      const rotZ = clampedDx * 0.08;
+      const rotY = -clampedDx * 0.1;
+      cardEl.style.transform = `translate3d(${clampedDx}px, ${Math.abs(clampedDx) * 0.06}px, 0) rotateZ(${rotZ}deg) rotateY(${rotY}deg)`;
+    } else {
+      // Effet 3D manipulable + reflet brillant
+      const tiltY = (relX - 0.5) * 26;
+      const tiltX = (0.5 - relY) * 22;
+      cardEl.style.transform = `translate3d(0, 0, 18px) rotateX(${tiltX}deg) rotateY(${tiltY}deg) scale(1.02)`;
+    }
+
+    if (glareEl) {
+      glareEl.style.opacity = '1';
+      glareEl.style.background = `radial-gradient(circle at ${Math.round(relX * 100)}% ${Math.round(relY * 100)}%, rgba(255,255,255,0.38) 0%, rgba(255,255,255,0.08) 38%, transparent 72%)`;
+    }
+  });
+
+  const finishInteraction = () => {
+    if (!isPointerDown) return;
+    isPointerDown = false;
+    resetTransform();
+
+    if (isSwiping && Math.abs(lastDx) > 45 && totalCount > 1) {
+      if (lastDx < 0 && deckActiveIndex < totalCount - 1) {
+        deckActiveIndex += 1;
+        renderSouvenirsGallery();
+      } else if (lastDx > 0 && deckActiveIndex > 0) {
+        deckActiveIndex -= 1;
+        renderSouvenirsGallery();
+      }
+      return;
+    }
+
+    if (!moved && index === deckActiveIndex) {
+      const list = getFilteredArchives();
+      if (list[index]) openPostcardDetailModal(list[index].id);
+    }
+  };
+
+  cardEl.addEventListener('pointerup', finishInteraction);
+  cardEl.addEventListener('pointercancel', () => {
+    isPointerDown = false;
+    resetTransform();
+  });
+}
+
+function renderSouvenirsGallery() {
+  const all = postcardsState.archives || [];
+  const favs = all.filter((a) => a.favorite);
+  const list = getFilteredArchives();
+
+  const subtitle = document.getElementById('gallery-subtitle');
+  const allCountEl = document.getElementById('gallery-all-count');
+  const favCountEl = document.getElementById('gallery-fav-count');
+  const filterAllBtn = document.getElementById('gallery-filter-all-btn');
+  const filterFavBtn = document.getElementById('gallery-filter-fav-btn');
+  const viewDeckBtn = document.getElementById('gallery-view-deck-btn');
+  const viewGridBtn = document.getElementById('gallery-view-grid-btn');
+  const deckWrap = document.getElementById('gallery-deck-wrap');
+  const deckStage = document.getElementById('gallery-deck-stage');
+  const deckControls = document.getElementById('gallery-deck-controls');
+  const deckCounter = document.getElementById('deck-counter');
+  const deckHint = document.getElementById('deck-hint');
+  const grid = document.getElementById('gallery-grid');
+
+  if (allCountEl) allCountEl.textContent = String(all.length);
+  if (favCountEl) favCountEl.textContent = String(favs.length);
+  if (filterAllBtn) filterAllBtn.classList.toggle('active', galleryFilterMode === 'all');
+  if (filterFavBtn) filterFavBtn.classList.toggle('active', galleryFilterMode === 'fav');
+  if (viewDeckBtn) viewDeckBtn.classList.toggle('active', galleryViewMode === 'deck');
+  if (viewGridBtn) viewGridBtn.classList.toggle('active', galleryViewMode === 'grid');
+
   if (subtitle) {
-    subtitle.textContent = list.length > 0
-      ? `${list.length} souvenir${list.length > 1 ? 's' : ''} précieux conservé${list.length > 1 ? 's' : ''}`
+    subtitle.textContent = all.length > 0
+      ? `${all.length} souvenir${all.length > 1 ? 's' : ''} • ${favs.length} favori${favs.length > 1 ? 's' : ''} ⭐`
       : 'Aucun souvenir archivé pour le moment';
   }
 
+  if (deckActiveIndex >= list.length) deckActiveIndex = Math.max(0, list.length - 1);
+
+  if (galleryViewMode === 'deck') {
+    showEl(deckWrap);
+    hideEl(grid);
+    if (!deckStage) return;
+    deckStage.innerHTML = '';
+
+    if (list.length === 0) {
+      hideEl(deckControls);
+      hideEl(deckHint);
+      const empty = document.createElement('div');
+      empty.className = 'gallery-empty';
+      empty.textContent = galleryFilterMode === 'fav'
+        ? 'Aucun souvenir en favori pour le moment. Appuyez sur ☆ sur une carte pour l’ajouter ici !'
+        : 'Appuyez sur « 💖 Archiver » sur la carte du jour pour conserver ici vos cartes postales souvenirs.';
+      deckStage.appendChild(empty);
+      return;
+    }
+
+    showEl(deckControls);
+    showEl(deckHint);
+    if (deckCounter) deckCounter.textContent = `${deckActiveIndex + 1} / ${list.length}`;
+
+    list.forEach((item, idx) => {
+      const offset = idx - deckActiveIndex;
+      const posClass = getDeckPositionClass(offset);
+      const card = document.createElement('article');
+      card.className = `deck-card ${posClass}`;
+
+      const inner = document.createElement('div');
+      inner.className = 'deck-card-inner';
+
+      if (item.photoDataUrl) {
+        const img = document.createElement('img');
+        img.className = 'deck-card-photo';
+        img.src = item.photoDataUrl;
+        img.alt = item.dateLabel || 'Souvenir';
+        img.draggable = false;
+        inner.appendChild(img);
+      }
+
+      const glare = document.createElement('div');
+      glare.className = 'deck-card-glare';
+      inner.appendChild(glare);
+
+      const topBar = document.createElement('div');
+      topBar.className = 'deck-card-top-bar';
+
+      const stamp = document.createElement('span');
+      stamp.className = 'deck-card-stamp';
+      stamp.textContent = item.stampLabel || item.dateLabel || item.dateKey;
+      topBar.appendChild(stamp);
+
+      const topActions = document.createElement('div');
+      topActions.className = 'deck-card-top-actions';
+
+      const favBtn = document.createElement('button');
+      favBtn.type = 'button';
+      favBtn.className = `deck-icon-btn${item.favorite ? ' is-fav' : ''}`;
+      favBtn.textContent = item.favorite ? '★' : '☆';
+      favBtn.setAttribute('aria-label', item.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris');
+      favBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        togglePostcardFavorite(item.id);
+      });
+
+      const zoomBtn = document.createElement('button');
+      zoomBtn.type = 'button';
+      zoomBtn.className = 'deck-icon-btn';
+      zoomBtn.textContent = '🔍';
+      zoomBtn.setAttribute('aria-label', 'Agrandir le souvenir');
+      zoomBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openPostcardDetailModal(item.id);
+      });
+
+      topActions.appendChild(favBtn);
+      topActions.appendChild(zoomBtn);
+      topBar.appendChild(topActions);
+      inner.appendChild(topBar);
+
+      const overlay = document.createElement('div');
+      overlay.className = `deck-card-overlay${item.photoDataUrl ? '' : ' no-photo'}`;
+
+      const quoteEl = document.createElement('p');
+      quoteEl.className = 'deck-card-quote';
+      quoteEl.textContent = `« ${item.text} »`;
+      overlay.appendChild(quoteEl);
+
+      if (Array.isArray(item.includedNotes) && item.includedNotes.length > 0) {
+        const notesPill = document.createElement('div');
+        notesPill.className = 'deck-card-notes-pill';
+        notesPill.textContent = item.includedNotes.map((n) => `📝 ${n}`).join(' • ');
+        overlay.appendChild(notesPill);
+      }
+
+      inner.appendChild(overlay);
+      card.appendChild(inner);
+
+      if (offset !== 0) {
+        card.addEventListener('click', () => {
+          deckActiveIndex = idx;
+          renderSouvenirsGallery();
+        });
+      } else {
+        attach3DCardInteraction(card, idx, list.length);
+      }
+
+      deckStage.appendChild(card);
+    });
+    return;
+  }
+
+  // Vue Grille
+  hideEl(deckWrap);
+  showEl(grid);
+  if (!grid) return;
   grid.innerHTML = '';
+
   if (list.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'gallery-empty';
-    empty.textContent = 'Appuyez sur « 💖 Archiver » sur la carte du jour pour conserver ici vos mots doux et photos souvenirs.';
+    empty.textContent = galleryFilterMode === 'fav'
+      ? 'Aucun favori pour le moment ⭐'
+      : 'Appuyez sur « 💖 Archiver » sur la carte du jour pour conserver ici vos mots doux et photos souvenirs.';
     grid.appendChild(empty);
     return;
   }
 
   list.forEach((item) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'gallery-polaroid';
+    const cardWrap = document.createElement('div');
+    cardWrap.className = 'gallery-polaroid';
+
+    const favBtn = document.createElement('button');
+    favBtn.type = 'button';
+    favBtn.className = `grid-fav-btn${item.favorite ? ' is-fav' : ''}`;
+    favBtn.textContent = item.favorite ? '★' : '☆';
+    favBtn.setAttribute('aria-label', 'Favori');
+    favBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      togglePostcardFavorite(item.id);
+    });
+    cardWrap.appendChild(favBtn);
 
     if (item.photoDataUrl) {
       const img = document.createElement('img');
@@ -1934,12 +2380,12 @@ function renderSouvenirsGallery() {
       img.src = item.photoDataUrl;
       img.alt = item.dateLabel || 'Souvenir';
       img.loading = 'lazy';
-      btn.appendChild(img);
+      cardWrap.appendChild(img);
     } else {
       const cover = document.createElement('div');
       cover.className = 'gallery-polaroid-quote-cover';
       cover.textContent = '💌';
-      btn.appendChild(cover);
+      cardWrap.appendChild(cover);
     }
 
     const dEl = document.createElement('div');
@@ -1950,11 +2396,18 @@ function renderSouvenirsGallery() {
     tEl.className = 'gallery-polaroid-snippet';
     tEl.textContent = item.text;
 
-    btn.appendChild(dEl);
-    btn.appendChild(tEl);
-    btn.addEventListener('click', () => openPostcardDetailModal(item.id));
-    grid.appendChild(btn);
+    cardWrap.appendChild(dEl);
+    cardWrap.appendChild(tEl);
+    cardWrap.addEventListener('click', () => openPostcardDetailModal(item.id));
+    grid.appendChild(cardWrap);
   });
+}
+
+function updateDetailFavButton(item) {
+  const favBtn = document.getElementById('detail-fav-btn');
+  if (!favBtn || !item) return;
+  favBtn.textContent = item.favorite ? '⭐ Favori' : '☆ Favori';
+  favBtn.classList.toggle('is-fav', Boolean(item.favorite));
 }
 
 function openPostcardDetailModal(id) {
@@ -1965,21 +2418,34 @@ function openPostcardDetailModal(id) {
   const dateEl = document.getElementById('detail-modal-date');
   const photoWrap = document.getElementById('detail-photo-wrap');
   const photoImg = document.getElementById('detail-photo-img');
+  const stampEl = document.getElementById('detail-stamp-date');
+  const overlayText = document.getElementById('detail-overlay-text');
+  const overlayNotes = document.getElementById('detail-overlay-notes');
+  const textOnlyWrap = document.getElementById('detail-text-only-wrap');
   const textEl = document.getElementById('detail-modal-text');
+  const textNotes = document.getElementById('detail-modal-notes');
 
   if (dateEl) dateEl.textContent = `📮 ${item.dateLabel || item.dateKey}`;
+  updateDetailFavButton(item);
+
   if (item.photoDataUrl && photoWrap && photoImg) {
     photoImg.src = item.photoDataUrl;
+    if (stampEl) stampEl.textContent = item.stampLabel || item.dateKey;
+    if (overlayText) overlayText.textContent = `« ${item.text} »`;
+    renderNotesIntoBox(overlayNotes, item.includedNotes || [], 'postcard-overlay-note-line');
     showEl(photoWrap);
-  } else if (photoWrap) {
+    hideEl(textOnlyWrap);
+  } else {
     hideEl(photoWrap);
+    showEl(textOnlyWrap);
+    if (textEl) textEl.textContent = `« ${item.text} »`;
+    renderNotesIntoBox(textNotes, item.includedNotes || [], 'love-card-note-line');
   }
-  if (textEl) textEl.textContent = `« ${item.text} »`;
 
   showEl(document.getElementById('postcard-detail-modal'));
 }
 
-// Event listeners Cartes Postales & Galerie
+// Event listeners Cartes Postales, Favoris & Galerie 3D
 document.getElementById('postcard-photo-input').addEventListener('change', async (e) => {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
@@ -1988,7 +2454,7 @@ document.getElementById('postcard-photo-input').addEventListener('change', async
     const dataUrl = await compressImageFileToJpegDataUrl(file, 900, 0.78);
     pendingAdminPhotoDataUrl = dataUrl;
     renderPostcardAdminUI();
-    showToast('Photo prête ✓');
+    showToast('Photo prête (active 24h dès publication) ✓');
   } catch {
     showToast('Impossible de lire cette photo');
   }
@@ -2001,6 +2467,14 @@ document.getElementById('postcard-remove-photo-btn').addEventListener('click', (
   showToast('Photo retirée');
 });
 
+document.getElementById('postcard-caption-input').addEventListener('input', () => {
+  renderPostcardAdminUI();
+});
+
+document.getElementById('postcard-include-notes-toggle').addEventListener('change', () => {
+  renderPostcardAdminUI();
+});
+
 document.getElementById('postcard-reroll-quote-btn').addEventListener('click', async () => {
   if (!lovePhrasesPool || lovePhrasesPool.length === 0) {
     showToast('Phrases en cours de chargement...');
@@ -2010,30 +2484,52 @@ document.getElementById('postcard-reroll-quote-btn').addEventListener('click', a
   briefsState[dateKey] = entry;
   saveBriefsState();
   renderTodayLoveCard();
+  renderPostcardAdminUI();
   renderBriefEditors();
   showToast('Nouveau mot doux tiré 🎲');
   await pushGistState();
 });
 
 document.getElementById('save-postcard-btn').addEventListener('click', async () => {
+  const nowMs = Date.now();
   const todayKey = getTodayDateKey();
-  const existing = postcardsState.daily && postcardsState.daily.dateKey === todayKey ? postcardsState.daily : null;
-  const finalPhoto = pendingAdminPhotoDataUrl !== null
-    ? (pendingAdminPhotoDataUrl || null)
-    : (existing ? existing.photoDataUrl : null);
+  const existing = postcardsState.daily;
+  const existingValidPhoto = isDailyPhotoActive(existing, nowMs);
+
+  let finalPhoto = null;
+  let photoPublishedAt = null;
+  let photoExpiresAt = null;
+
+  if (pendingAdminPhotoDataUrl === '') {
+    finalPhoto = null;
+  } else if (pendingAdminPhotoDataUrl) {
+    finalPhoto = pendingAdminPhotoDataUrl;
+    photoPublishedAt = nowMs;
+    photoExpiresAt = nowMs + POSTCARD_PHOTO_TTL_MS;
+  } else if (existingValidPhoto) {
+    finalPhoto = existing.photoDataUrl;
+    photoPublishedAt = existing.photoPublishedAt || existing.updatedAt || nowMs;
+    photoExpiresAt = existing.photoExpiresAt || (photoPublishedAt + POSTCARD_PHOTO_TTL_MS);
+  }
+
   const caption = document.getElementById('postcard-caption-input').value.trim();
+  const includeNotes = document.getElementById('postcard-include-notes-toggle').checked;
 
   postcardsState.daily = {
     dateKey: todayKey,
     photoDataUrl: finalPhoto,
+    photoPublishedAt,
+    photoExpiresAt,
     caption: caption || null,
-    updatedAt: Date.now()
+    includeNotes,
+    updatedAt: nowMs
   };
   pendingAdminPhotoDataUrl = null;
   saveLocalPostcardsState();
+  await syncDailyPhotoNotificationCache();
   renderTodayLoveCard();
   renderPostcardAdminUI();
-  showToast(finalPhoto ? 'Carte postale photo publiée 📮' : 'Carte du jour mise à jour ✓');
+  showToast(finalPhoto ? 'Carte postale publiée pour 24h 📮' : 'Carte du jour mise à jour ✓');
   await pushGistState();
 });
 
@@ -2046,13 +2542,51 @@ document.getElementById('archive-postcard-btn').addEventListener('click', async 
 });
 
 document.getElementById('open-gallery-btn').addEventListener('click', () => {
+  deckActiveIndex = 0;
   renderSouvenirsGallery();
   showEl(document.getElementById('gallery-modal'));
 });
 
 document.getElementById('admin-open-gallery-btn').addEventListener('click', () => {
+  deckActiveIndex = 0;
   renderSouvenirsGallery();
   showEl(document.getElementById('gallery-modal'));
+});
+
+document.getElementById('gallery-filter-all-btn').addEventListener('click', () => {
+  galleryFilterMode = 'all';
+  deckActiveIndex = 0;
+  renderSouvenirsGallery();
+});
+
+document.getElementById('gallery-filter-fav-btn').addEventListener('click', () => {
+  galleryFilterMode = 'fav';
+  deckActiveIndex = 0;
+  renderSouvenirsGallery();
+});
+
+document.getElementById('gallery-view-deck-btn').addEventListener('click', () => {
+  galleryViewMode = 'deck';
+  renderSouvenirsGallery();
+});
+
+document.getElementById('gallery-view-grid-btn').addEventListener('click', () => {
+  galleryViewMode = 'grid';
+  renderSouvenirsGallery();
+});
+
+document.getElementById('deck-prev-btn').addEventListener('click', () => {
+  const total = getFilteredArchives().length;
+  if (total <= 1) return;
+  deckActiveIndex = deckActiveIndex > 0 ? deckActiveIndex - 1 : total - 1;
+  renderSouvenirsGallery();
+});
+
+document.getElementById('deck-next-btn').addEventListener('click', () => {
+  const total = getFilteredArchives().length;
+  if (total <= 1) return;
+  deckActiveIndex = deckActiveIndex < total - 1 ? deckActiveIndex + 1 : 0;
+  renderSouvenirsGallery();
 });
 
 document.getElementById('close-gallery-modal').addEventListener('click', () => {
@@ -2061,6 +2595,10 @@ document.getElementById('close-gallery-modal').addEventListener('click', () => {
 
 document.getElementById('gallery-modal').addEventListener('click', (e) => {
   if (e.target.id === 'gallery-modal') hideEl(document.getElementById('gallery-modal'));
+});
+
+document.getElementById('detail-fav-btn').addEventListener('click', () => {
+  if (selectedDetailPostcardId) togglePostcardFavorite(selectedDetailPostcardId);
 });
 
 document.getElementById('close-detail-modal').addEventListener('click', () => {
@@ -2100,7 +2638,7 @@ document.getElementById('delete-archived-postcard-btn').addEventListener('click'
 
 async function loadDailyLovePhrase() {
   try {
-    const res = await fetch('./data/phrases.json?v=1.4.0');
+    const res = await fetch('./data/phrases.json?v=1.5.0');
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     if (data && Array.isArray(data.phrases) && data.phrases.length > 0) {
@@ -2404,6 +2942,9 @@ async function sendLocalMorningNotification(isTest = false) {
   const allowed = await ensureNotificationPermission();
   if (!allowed) return false;
 
+  pruneExpiredDailyPostcard();
+  await syncDailyPhotoNotificationCache();
+
   const cfg = getConfig();
   const title = isTest ? `${cfg.title} • Test brief (${cfg.notifTime})` : `${cfg.title} • Brief du matin`;
   const body = getEffectiveBriefBodyForDay(0);
@@ -2416,6 +2957,11 @@ async function sendLocalMorningNotification(isTest = false) {
     vibrate: [120, 60, 120],
     data: { url: './' }
   };
+
+  if (postcardsState.daily && isDailyPhotoActive(postcardsState.daily)) {
+    const stamp = postcardsState.daily.photoPublishedAt || postcardsState.daily.updatedAt || Date.now();
+    options.image = `./daily-postcard.jpg?t=${stamp}`;
+  }
 
   try {
     const reg = swRegistration || (navigator.serviceWorker && await navigator.serviceWorker.ready);
@@ -2749,8 +3295,16 @@ hideEl(document.getElementById('postcard-detail-modal'));
 applyTheme(getSavedTheme(), true);
 startBgCanvas();
 postcardsState = loadLocalPostcardsState();
+pruneExpiredDailyPostcard();
+syncDailyPhotoNotificationCache();
 renderPostcardAdminUI();
 renderSouvenirsGallery();
+setInterval(() => {
+  if (pruneExpiredDailyPostcard()) {
+    renderTodayLoveCard();
+    renderPostcardAdminUI();
+  }
+}, 60000);
 briefsState = loadBriefsState();
 pruneOldBriefsState();
 blondiStatus = loadLocalStatus();

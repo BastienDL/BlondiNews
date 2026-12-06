@@ -1,9 +1,12 @@
-# BlondiNews — Version 1.4.0
+# BlondiNews — Version 1.5.0
 
-Cockpit PWA personnel intelligent avec cartes postales souvenirs et double thème (`⚡ HUD Néon` / `🌸 Sakura`).
+Cockpit PWA personnel intelligent avec cartes postales souvenirs interactives en 3D et double thème (`⚡ HUD Néon` / `🌸 Sakura`).
 
-## Nouveautés V1.4.0
-- **Onglet `📮 Carte` en Mode Gestion** : importez une photo depuis votre téléphone (compressée automatiquement en JPEG ~900 px) et associez-la au Mot doux du jour ou à un texte personnalisé.
-- **Stockage 100 % privé (`postcards.json` sur votre Gist secret)** : réutilise votre connexion Gist actuelle sans aucune configuration supplémentaire.
-- **Carte postale du jour + bouton `💖 Archiver` en Consultation** : affichage façon Polaroid avec timbre dateur (la photo reste optionnelle) et sauvegarde en 1 tap dans vos Souvenirs.
-- **Galerie Souvenirs (`🖼️ Souvenirs`)** : album Polaroid regroupant toutes vos cartes archivées, avec vue détaillée en grand et suppression avec option Annuler.
+## Nouveautés V1.5.0
+- **Vrai effet Carte Postale (texte sur la photo)** : le mot doux (et les notes incluses si activées) s'affiche directement sur le bas de la photo avec un fondu sombre lisible et timbre dateur.
+- **Expiration automatique en 24h glissantes** : la photo importée en Mode Gestion reste active 24h pile (compteur affiché en Gestion), puis disparaît automatiquement pour repartir sans photo le lendemain. Les cartes archivées dans la Galerie restent conservées à vie.
+- **Photo du jour dans les notifications** : si une photo est active (< 24h), elle est mise en cache privé (`./daily-postcard.jpg`) et jointe automatiquement à la notification Android (test local, brief programmé et push via Service Worker).
+- **Switch « 📝 Inclure les notes en cours »** : permet d'intégrer toutes les notes encore actives sur la carte postale (et de les figer dans l'archive souvenir).
+- **Galerie Souvenirs 3D & Favoris** :
+  - **Bouton ⭐ Favori** sur chaque souvenir + filtres rapides `Toutes` / `⭐ Favoris` (synchronisés sur Gist privé).
+  - **Vue `🃏 Pile 3D` décalée accentuée** (avec bascule `▦ Grille`) : swipe gauche/droite fluide et inclinaison 3D manipulable au doigt avec reflet lumineux dynamique.

@@ -6,8 +6,8 @@
   <meta id="meta-theme-color" name="theme-color" content="#0b1120">
   <meta name="color-scheme" content="dark">
   <title>BlondiNews</title>
-  <link rel="manifest" href="manifest.json?v=1.4.0">
-  <link rel="stylesheet" href="style.css?v=1.4.0">
+  <link rel="manifest" href="manifest.json?v=1.5.0">
+  <link rel="stylesheet" href="style.css?v=1.5.0">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -16,7 +16,7 @@
     <div class="brand-block">
       <div class="title-row">
         <h1 id="app-title">BlondiNews</h1>
-        <span class="version-badge" id="app-version">V1.4.0</span>
+        <span class="version-badge" id="app-version">V1.5.0</span>
       </div>
       <div class="subtitle-row">
         <p id="current-date"></p>
@@ -44,7 +44,7 @@
     </div>
 
     <div id="cockpit-body" class="cockpit-body">
-      <img id="cockpit-img" src="icons/cockpit-hud.jpg?v=1.4.0" alt="Cockpit holographique BlondiNews" class="cockpit-img">
+      <img id="cockpit-img" src="icons/cockpit-hud.jpg?v=1.5.0" alt="Cockpit holographique BlondiNews" class="cockpit-img">
       <div class="cockpit-hud-overlay">
         <div class="hud-clock-ring">
           <span id="hud-clock" class="hud-clock-time">--:--</span>
@@ -142,7 +142,7 @@
           <span id="postcard-admin-status" class="perm-badge">Texte seul</span>
         </div>
         <p class="muted small-text">
-          Importez une photo (compressée automatiquement) pour l'associer au mot doux du jour, ou publiez sans photo. Stockée en privé sur votre Gist.
+          Importez une photo (active <strong>24h glissantes</strong>, intégrée à la notif du matin et stockée en privé sur votre Gist). Le texte s'affiche directement sur la photo.
         </p>
 
         <div class="postcard-upload-row">
@@ -153,6 +153,10 @@
 
         <div id="postcard-admin-preview-box" class="postcard-admin-preview hidden" hidden>
           <img id="postcard-admin-preview-img" src="" alt="Aperçu carte postale du jour">
+          <div class="postcard-admin-preview-overlay">
+            <p id="postcard-admin-preview-text" class="postcard-overlay-quote"></p>
+            <div id="postcard-admin-preview-notes" class="postcard-overlay-notes hidden" hidden></div>
+          </div>
         </div>
 
         <div class="form-group">
@@ -161,6 +165,17 @@
             <button id="postcard-reroll-quote-btn" class="btn-link" type="button">🎲 Autre mot doux</button>
           </div>
           <textarea id="postcard-caption-input" rows="3" placeholder="Laissez vide pour utiliser automatiquement le Mot doux du jour..."></textarea>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-title">📝 Inclure les notes en cours</div>
+            <div class="toggle-sub">Affiche toutes les notes actives sur la carte postale (figées si archivée)</div>
+          </div>
+          <label class="switch" aria-label="Inclure toutes les notes en cours sur la carte postale">
+            <input type="checkbox" id="postcard-include-notes-toggle">
+            <span class="slider"></span>
+          </label>
         </div>
 
         <div class="btn-row">
@@ -341,12 +356,21 @@
         <span id="love-badge" class="love-badge">💌 Mot doux</span>
       </div>
 
+      <!-- Mode Photo active : vrai rendu Carte Postale (texte + notes sur la photo) -->
       <div id="postcard-photo-frame" class="postcard-photo-frame hidden" hidden>
         <img id="postcard-photo-img" src="" alt="Souvenir photo du jour" loading="lazy">
         <span id="postcard-stamp-date" class="postcard-stamp"></span>
+        <div class="postcard-text-overlay">
+          <p id="postcard-overlay-quote" class="postcard-overlay-quote"></p>
+          <div id="postcard-overlay-notes" class="postcard-overlay-notes hidden" hidden></div>
+        </div>
       </div>
 
-      <p id="love-quote-text" class="love-quote-text">Chargement de ton mot doux...</p>
+      <!-- Mode Texte seul (quand aucune photo active) -->
+      <div id="postcard-text-only-box" class="postcard-text-only-box">
+        <p id="love-quote-text" class="love-quote-text">Chargement de ton mot doux...</p>
+        <div id="love-card-notes-box" class="love-card-notes-box hidden" hidden></div>
+      </div>
 
       <div class="postcard-actions-bar">
         <button id="archive-postcard-btn" class="btn-mini postcard-archive-btn" type="button">💖 Archiver</button>
@@ -418,7 +442,7 @@
   </main>
 
   <footer class="app-footer">
-    <span>BlondiNews • V1.4.0</span>
+    <span>BlondiNews • V1.5.0</span>
   </footer>
 
   <!-- Bottom-sheet Mot de passe (Mode Gestion) -->
@@ -450,7 +474,7 @@
     </div>
   </div>
 
-  <!-- Bottom-sheet Galerie Souvenirs -->
+  <!-- Bottom-sheet Galerie Souvenirs (Pile 3D manipulable + Grille + Favoris) -->
   <div id="gallery-modal" class="modal hidden" hidden role="dialog" aria-modal="true" aria-labelledby="gallery-modal-title">
     <div class="modal-sheet gallery-sheet">
       <div class="sheet-handle"></div>
@@ -461,7 +485,32 @@
         </div>
         <button id="close-gallery-modal" class="btn-mini" type="button">✕ Fermer</button>
       </div>
-      <div id="gallery-grid" class="gallery-grid"></div>
+
+      <!-- Filtres Favoris + Switch Pile 3D / Grille -->
+      <div class="gallery-toolbar">
+        <div class="gallery-seg-group" role="group" aria-label="Filtrer les souvenirs">
+          <button id="gallery-filter-all-btn" class="gallery-seg-btn active" type="button">Toutes (<span id="gallery-all-count">0</span>)</button>
+          <button id="gallery-filter-fav-btn" class="gallery-seg-btn" type="button">⭐ Favoris (<span id="gallery-fav-count">0</span>)</button>
+        </div>
+        <div class="gallery-seg-group" role="group" aria-label="Mode d'affichage">
+          <button id="gallery-view-deck-btn" class="gallery-seg-btn active" type="button" title="Vue Pile 3D">🃏 3D</button>
+          <button id="gallery-view-grid-btn" class="gallery-seg-btn" type="button" title="Vue Grille">▦ Grille</button>
+        </div>
+      </div>
+
+      <!-- Vue 1 : Carrousel / Pile 3D décalée et manipulable -->
+      <div id="gallery-deck-wrap" class="gallery-deck-wrap">
+        <div id="gallery-deck-stage" class="gallery-deck-stage"></div>
+        <div id="gallery-deck-controls" class="gallery-deck-controls">
+          <button id="deck-prev-btn" class="btn-mini deck-nav-btn" type="button" aria-label="Souvenir précédent">‹</button>
+          <span id="deck-counter" class="deck-counter">0 / 0</span>
+          <button id="deck-next-btn" class="btn-mini deck-nav-btn" type="button" aria-label="Souvenir suivant">›</button>
+        </div>
+        <p id="deck-hint" class="deck-hint muted">👆 Glissez pour défiler • Inclinez la carte du bout du doigt</p>
+      </div>
+
+      <!-- Vue 2 : Grille classique -->
+      <div id="gallery-grid" class="gallery-grid hidden" hidden></div>
     </div>
   </div>
 
@@ -471,12 +520,28 @@
       <div class="sheet-handle"></div>
       <div class="gallery-header-row">
         <span id="detail-modal-date" class="postcard-detail-date"></span>
-        <button id="close-detail-modal" class="btn-mini" type="button">✕</button>
+        <div class="card-actions-inline">
+          <button id="detail-fav-btn" class="btn-mini fav-toggle-btn" type="button" aria-label="Mettre en favori">☆ Favori</button>
+          <button id="close-detail-modal" class="btn-mini" type="button">✕</button>
+        </div>
       </div>
-      <div id="detail-photo-wrap" class="detail-photo-wrap hidden" hidden>
+
+      <!-- Rendu Carte Postale (photo + texte + notes sur la photo) -->
+      <div id="detail-photo-wrap" class="postcard-photo-frame detail-postcard-frame hidden" hidden>
         <img id="detail-photo-img" src="" alt="Souvenir archivé">
+        <span id="detail-stamp-date" class="postcard-stamp"></span>
+        <div class="postcard-text-overlay">
+          <p id="detail-overlay-text" class="postcard-overlay-quote"></p>
+          <div id="detail-overlay-notes" class="postcard-overlay-notes hidden" hidden></div>
+        </div>
       </div>
-      <p id="detail-modal-text" class="detail-modal-text"></p>
+
+      <!-- Rendu Texte seul (si souvenir sans photo) -->
+      <div id="detail-text-only-wrap" class="detail-text-only-wrap hidden" hidden>
+        <p id="detail-modal-text" class="detail-modal-text"></p>
+        <div id="detail-modal-notes" class="love-card-notes-box hidden" hidden></div>
+      </div>
+
       <div class="modal-actions">
         <button id="delete-archived-postcard-btn" class="btn-secondary danger-btn" type="button">🗑️ Supprimer</button>
         <button id="done-detail-modal-btn" class="btn-primary" type="button">Fermer</button>
@@ -490,6 +555,6 @@
     <button id="toast-action" class="toast-action hidden" hidden type="button">Annuler</button>
   </div>
 
-  <script src="app.js?v=1.4.0"></script>
+  <script src="app.js?v=1.5.0"></script>
 </body>
 </html>

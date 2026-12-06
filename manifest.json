@@ -2,7 +2,7 @@
   "id": "./",
   "name": "BlondiNews",
   "short_name": "BlondiNews",
-  "description": "Cockpit personnel BlondiNews 1.4.0 (Statut, Mot doux, Notes, Agenda, Météo, PSG)",
+  "description": "Cockpit personnel BlondiNews 1.5.0 (Statut, Mot doux, Notes, Agenda, Météo, PSG)",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
