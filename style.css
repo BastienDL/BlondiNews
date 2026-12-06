@@ -1121,7 +1121,7 @@ textarea {
 .muted, .loading { color: var(--muted); font-size: 0.9rem; }
 
 
-/* Brief Editor Cards (V1.2.1) */
+/* Brief Editor Cards (V1.3.0) */
 .brief-editor-card {
   background: rgba(11, 17, 32, 0.72);
   border: 1px solid rgba(56, 189, 248, 0.25);
@@ -1207,13 +1207,18 @@ textarea {
   z-index: 20;
 }
 
-.app-header, .cockpit-card, .admin-card, main, .app-footer {
+.app-header, .cockpit-card, main, .app-footer {
   position: relative;
   z-index: 1;
 }
 
+.admin-card {
+  position: relative;
+  z-index: 30;
+}
+
 /* ==========================================================================
-   THÈME SAKURA (Girly, fleuri, rosé, épuré, transparence) — V1.2.1
+   THÈME SAKURA (Girly, fleuri, rosé, épuré, transparence) — V1.3.0
    ========================================================================== */
 [data-theme="sakura"] {
   color-scheme: light;
@@ -1486,4 +1491,118 @@ textarea {
   background: #4a1533;
   color: #fff5f8;
   border-color: #f472b6;
+}
+
+
+/* ==========================================================================
+   V1.3.0 — Météo utile (conseil + créneaux) & Mode Soir Agenda
+   ========================================================================== */
+.cal-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.evening-pill {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #c4b5fd;
+  background: rgba(139, 92, 246, 0.18);
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  padding: 0.12rem 0.48rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.cal-psg-reminder {
+  margin-top: 0.65rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(251, 191, 36, 0.32);
+}
+
+.weather-advice {
+  margin-top: 0.75rem;
+  padding: 0.58rem 0.8rem;
+  border-radius: 12px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #e0f2fe;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  line-height: 1.35;
+}
+
+.weather-hourly-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.45rem;
+  margin-top: 0.65rem;
+}
+
+.weather-slot {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  padding: 0.5rem 0.3rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.18rem;
+}
+
+.weather-slot-hour {
+  font-size: 0.7rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.weather-slot-icon {
+  font-size: 1.15rem;
+  line-height: 1.1;
+}
+
+.weather-slot-temp {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.weather-slot-rain {
+  font-size: 0.66rem;
+  color: #7dd3fc;
+  font-weight: 600;
+}
+
+[data-theme="sakura"] .evening-pill {
+  color: #7e22ce;
+  background: rgba(192, 132, 252, 0.18);
+  border-color: rgba(192, 132, 252, 0.42);
+}
+
+[data-theme="sakura"] .cal-psg-reminder {
+  color: #9d174d;
+  background: rgba(244, 114, 182, 0.15);
+  border-color: rgba(236, 72, 153, 0.35);
+}
+
+[data-theme="sakura"] .weather-advice {
+  color: #831843;
+  background: rgba(252, 231, 243, 0.82);
+  border-color: rgba(244, 114, 182, 0.38);
+}
+
+[data-theme="sakura"] .weather-slot {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(244, 114, 182, 0.24);
+}
+
+[data-theme="sakura"] .weather-slot-rain {
+  color: #be185d;
 }

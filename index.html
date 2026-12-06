@@ -6,8 +6,8 @@
   <meta id="meta-theme-color" name="theme-color" content="#0b1120">
   <meta name="color-scheme" content="dark">
   <title>BlondiNews</title>
-  <link rel="manifest" href="manifest.json?v=1.2.1">
-  <link rel="stylesheet" href="style.css?v=1.2.1">
+  <link rel="manifest" href="manifest.json?v=1.3.0">
+  <link rel="stylesheet" href="style.css?v=1.3.0">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -16,7 +16,7 @@
     <div class="brand-block">
       <div class="title-row">
         <h1 id="app-title">BlondiNews</h1>
-        <span class="version-badge" id="app-version">V1.2.1</span>
+        <span class="version-badge" id="app-version">V1.3.0</span>
       </div>
       <div class="subtitle-row">
         <p id="current-date"></p>
@@ -44,7 +44,7 @@
     </div>
 
     <div id="cockpit-body" class="cockpit-body">
-      <img id="cockpit-img" src="icons/cockpit-hud.jpg?v=1.2.1" alt="Cockpit holographique BlondiNews" class="cockpit-img">
+      <img id="cockpit-img" src="icons/cockpit-hud.jpg?v=1.3.0" alt="Cockpit holographique BlondiNews" class="cockpit-img">
       <div class="cockpit-hud-overlay">
         <div class="hud-clock-ring">
           <span id="hud-clock" class="hud-clock-time">--:--</span>
@@ -53,6 +53,7 @@
         <div class="hud-meta-col">
           <div id="hud-next-milestone" class="hud-milestone">✨ Prochain repère...</div>
           <div id="blondi-status-updated" class="hud-subline">Statut synchronisé</div>
+          <div id="hud-next-event" class="hud-subline hidden" hidden></div>
         </div>
       </div>
     </div>
@@ -312,7 +313,10 @@
     <!-- Carte Agenda du jour (Google Agenda) -->
     <section class="card" id="calendar-card">
       <div class="card-header-row">
-        <h2>Agenda du jour</h2>
+        <div class="cal-title-wrap">
+          <h2 id="calendar-title">Agenda du jour</h2>
+          <span id="calendar-evening-pill" class="evening-pill hidden" hidden>🌙 Mode Soir</span>
+        </div>
         <div class="card-actions-inline">
           <a id="gcal-open-app-link" class="btn-mini link-btn" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer" title="Ouvrir Google Agenda">↗ Agenda</a>
           <button id="gcal-refresh-btn" class="btn-mini hidden" hidden type="button" title="Actualiser Google Agenda">🔄</button>
@@ -361,7 +365,7 @@
   </main>
 
   <footer class="app-footer">
-    <span>BlondiNews • V1.2.1</span>
+    <span>BlondiNews • V1.3.0</span>
   </footer>
 
   <!-- Bottom-sheet Mot de passe (Mode Gestion) -->
@@ -399,6 +403,6 @@
     <button id="toast-action" class="toast-action hidden" hidden type="button">Annuler</button>
   </div>
 
-  <script src="app.js?v=1.2.1"></script>
+  <script src="app.js?v=1.3.0"></script>
 </body>
 </html>

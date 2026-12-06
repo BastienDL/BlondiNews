@@ -1,5 +1,5 @@
-// BlondiNews - V1.2.1
-const APP_VERSION = 'V1.2.1';
+// BlondiNews - V1.3.0
+const APP_VERSION = 'V1.3.0';
 const NOTE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 jours
 const GIST_FILENAME = 'notes.json';
 const GIST_STATUS_FILENAME = 'status.json';
@@ -85,11 +85,55 @@ function getTomorrowDate(baseDate = new Date()) {
 // 0. Cockpit HUD : toujours initialisé déplié au lancement
 let cockpitCollapsed = false;
 
+function formatCountdownShort(diffMs) {
+  const totalMin = Math.max(1, Math.round(diffMs / 60000));
+  if (totalMin < 60) return `Dans ${totalMin} min`;
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  return m > 0 ? `Dans ${h}h${String(m).padStart(2, '0')}` : `Dans ${h}h`;
+}
+
+function updateHudNextEvent() {
+  const evEl = document.getElementById('hud-next-event');
+  if (!evEl) return;
+  const now = new Date();
+  const nowMs = now.getTime();
+
+  const nextToday = (latestTodayCalendarEvents || []).find((ev) => {
+    if (!ev.start || !ev.start.dateTime) return false;
+    const t = new Date(ev.start.dateTime).getTime();
+    return t > nowMs;
+  });
+
+  if (nextToday) {
+    const diffMs = new Date(nextToday.start.dateTime).getTime() - nowMs;
+    const title = (nextToday.summary || 'RDV').slice(0, 26);
+    evEl.textContent = `⏳ ${formatCountdownShort(diffMs)} : ${title}`;
+    showEl(evEl);
+    return;
+  }
+
+  if (now.getHours() >= 20 && latestTomorrowCalendarEvents && latestTomorrowCalendarEvents.length > 0) {
+    const firstTmrw = latestTomorrowCalendarEvents[0];
+    const info = formatEventTimeRange(firstTmrw);
+    const title = (firstTmrw.summary || 'RDV').slice(0, 22);
+    evEl.textContent = info.isAllDay
+      ? `🌙 Demain : ${title}`
+      : `🌙 Demain ${info.shortTime} : ${title}`;
+    showEl(evEl);
+    return;
+  }
+
+  evEl.textContent = '';
+  hideEl(evEl);
+}
+
 function updateHudClock() {
   const clockEl = document.getElementById('hud-clock');
   if (!clockEl) return;
   const now = new Date();
   clockEl.textContent = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  updateHudNextEvent();
 }
 
 function updateNextMilestoneCountdown() {
@@ -234,8 +278,8 @@ function applyTheme(themeName, silent = true) {
   const cockpitImg = document.getElementById('cockpit-img');
   if (cockpitImg) {
     cockpitImg.src = currentTheme === 'sakura'
-      ? 'icons/cockpit-sakura.jpg?v=1.2.1'
-      : 'icons/cockpit-hud.jpg?v=1.2.1';
+      ? 'icons/cockpit-sakura.jpg?v=1.3.0'
+      : 'icons/cockpit-hud.jpg?v=1.3.0';
     cockpitImg.alt = currentTheme === 'sakura'
       ? 'Cockpit Sakura rosé BlondiNews'
       : 'Cockpit holographique BlondiNews';
@@ -297,14 +341,14 @@ function createBgParticle(randomY = false) {
     kind: isBtc ? 'btc' : 'psg',
     x: Math.random() * bgWidth,
     y: randomY ? Math.random() * bgHeight : -40 - Math.random() * 90,
-    size: 22 + Math.random() * 14,
+    size: isBtc ? (19 + Math.random() * 11) : (22 + Math.random() * 14),
     speedY: 0.55 + Math.random() * 0.85,
     swayAmp: 0.28 + Math.random() * 0.55,
     swayFreq: 0.006 + Math.random() * 0.01,
     phase: Math.random() * Math.PI * 2,
     angle: (Math.random() - 0.5) * 0.45,
     spin: (Math.random() - 0.5) * 0.014,
-    alpha: 0.30 + Math.random() * 0.22
+    alpha: isBtc ? (0.16 + Math.random() * 0.12) : (0.30 + Math.random() * 0.22)
   };
 }
 
@@ -375,19 +419,19 @@ function drawBitcoinCoin(ctx, p) {
   ctx.translate(p.x, p.y);
   ctx.rotate(p.angle);
   ctx.globalAlpha = p.alpha;
-  ctx.shadowColor = 'rgba(251, 191, 36, 0.5)';
-  ctx.shadowBlur = 7;
+  ctx.shadowColor = 'rgba(180, 130, 50, 0.18)';
+  ctx.shadowBlur = 2;
   const r = p.size * 0.5;
-  ctx.fillStyle = 'rgba(245, 158, 11, 0.32)';
-  ctx.strokeStyle = '#fbbf24';
-  ctx.lineWidth = 1.9;
+  ctx.fillStyle = 'rgba(180, 130, 50, 0.12)';
+  ctx.strokeStyle = 'rgba(217, 169, 84, 0.72)';
+  ctx.lineWidth = 1.3;
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = '#fef08a';
-  ctx.font = `bold ${Math.round(r * 1.3)}px system-ui, sans-serif`;
+  ctx.fillStyle = '#e5c07b';
+  ctx.font = `600 ${Math.round(r * 1.2)}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('₿', 0, 1);
@@ -483,7 +527,7 @@ document.addEventListener('visibilitychange', () => {
 // 1. Enregistrement du Service Worker
 let swRegistration = null;
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=1.2.1').then((reg) => {
+  navigator.serviceWorker.register('./sw.js?v=1.3.0').then((reg) => {
     swRegistration = reg;
     updatePushUI();
   });
@@ -1077,6 +1121,8 @@ document.getElementById('disconnect-gist-btn').addEventListener('click', () => {
 // 6. Google Agenda (OAuth 2.0 GIS + Google Calendar API v3)
 let gcalTokenClient = null;
 let latestCalendarLines = [];
+let latestTodayCalendarEvents = [];
+let latestTomorrowCalendarEvents = [];
 
 function getStoredGcalToken() {
   try {
@@ -1173,36 +1219,95 @@ function buildCalendarNotificationLines(events) {
   });
 }
 
-function renderCalendarEvents(events, fromCache = false, cachedAt = null) {
-  const container = document.getElementById('calendar-content');
-  container.innerHTML = '';
-  latestCalendarLines = buildCalendarNotificationLines(events);
-  renderBriefEditors();
+function splitEventsTodayTomorrow(allEvents) {
+  const now = new Date();
+  const startOfTomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0).getTime();
+  const tomorrowKey = `${new Date(startOfTomorrow).getFullYear()}-${String(new Date(startOfTomorrow).getMonth() + 1).padStart(2, '0')}-${String(new Date(startOfTomorrow).getDate()).padStart(2, '0')}`;
+  const todayList = [];
+  const tomorrowList = [];
 
-  if (!events || events.length === 0) {
+  (allEvents || []).forEach((ev) => {
+    if (ev.start && ev.start.date && !ev.start.dateTime) {
+      if (ev.start.date === tomorrowKey) tomorrowList.push(ev);
+      else todayList.push(ev);
+    } else if (ev.start && ev.start.dateTime) {
+      const t = new Date(ev.start.dateTime).getTime();
+      if (t >= startOfTomorrow) tomorrowList.push(ev);
+      else todayList.push(ev);
+    }
+  });
+  return { todayList, tomorrowList };
+}
+
+function getTomorrowPsgMatchReminder() {
+  if (!Array.isArray(cachedPsgMatches) || cachedPsgMatches.length === 0) return '';
+  const tmrw = new Date();
+  tmrw.setDate(tmrw.getDate() + 1);
+  const match = cachedPsgMatches.find((m) => {
+    const d = new Date(m.utcDate);
+    return d.getFullYear() === tmrw.getFullYear() &&
+           d.getMonth() === tmrw.getMonth() &&
+           d.getDate() === tmrw.getDate();
+  });
+  if (!match) return '';
+  const heure = new Date(match.utcDate).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const home = (match.homeTeam && (match.homeTeam.shortName || match.homeTeam.name)) || 'PSG';
+  const away = (match.awayTeam && (match.awayTeam.shortName || match.awayTeam.name)) || 'Adversaire';
+  return `⚽ Rappel PSG demain à ${heure} : ${home} vs ${away}`;
+}
+
+function renderCalendarEvents(todayEvents, fromCache = false, cachedAt = null, tomorrowEvents = null) {
+  const container = document.getElementById('calendar-content');
+  const titleEl = document.getElementById('calendar-title');
+  const eveningPill = document.getElementById('calendar-evening-pill');
+  container.innerHTML = '';
+
+  latestTodayCalendarEvents = Array.isArray(todayEvents) ? todayEvents : [];
+  if (Array.isArray(tomorrowEvents)) {
+    latestTomorrowCalendarEvents = tomorrowEvents;
+  }
+
+  latestCalendarLines = buildCalendarNotificationLines(latestTodayCalendarEvents);
+  renderBriefEditors();
+  updateHudNextEvent();
+
+  const isEveningMode = new Date().getHours() >= 20;
+  const displayedEvents = isEveningMode ? latestTomorrowCalendarEvents : latestTodayCalendarEvents;
+
+  if (titleEl) {
+    titleEl.textContent = isEveningMode ? 'Agenda de demain' : 'Agenda du jour';
+  }
+  if (eveningPill) {
+    if (isEveningMode) showEl(eveningPill);
+    else hideEl(eveningPill);
+  }
+
+  if (!displayedEvents || displayedEvents.length === 0) {
     const empty = document.createElement('p');
     empty.className = 'muted';
-    empty.textContent = "Aucun rendez-vous prévu aujourd'hui ✨";
+    empty.textContent = isEveningMode
+      ? 'Aucun rendez-vous prévu demain ✨'
+      : "Aucun rendez-vous prévu aujourd'hui ✨";
     container.appendChild(empty);
   } else {
     const list = document.createElement('div');
     list.className = 'cal-events-list';
 
-    events.forEach((ev) => {
+    displayedEvents.forEach((ev) => {
       const info = formatEventTimeRange(ev);
       const item = document.createElement('article');
-      item.className = `cal-event-item${info.isAllDay ? ' all-day' : ''}${info.isPast ? ' past' : ''}`;
+      item.className = `cal-event-item${info.isAllDay ? ' all-day' : ''}${(!isEveningMode && info.isPast) ? ' past' : ''}`;
 
       const timeEl = document.createElement('div');
       timeEl.className = 'cal-event-time';
       timeEl.textContent = info.label;
 
-      const titleEl = document.createElement('div');
-      titleEl.className = 'cal-event-title';
-      titleEl.textContent = ev.summary || '(Sans titre)';
+      const evTitleEl = document.createElement('div');
+      evTitleEl.className = 'cal-event-title';
+      evTitleEl.textContent = ev.summary || '(Sans titre)';
 
       item.appendChild(timeEl);
-      item.appendChild(titleEl);
+      item.appendChild(evTitleEl);
 
       if (ev.location) {
         const locEl = document.createElement('div');
@@ -1213,6 +1318,16 @@ function renderCalendarEvents(events, fromCache = false, cachedAt = null) {
       list.appendChild(item);
     });
     container.appendChild(list);
+  }
+
+  if (isEveningMode) {
+    const psgRem = getTomorrowPsgMatchReminder();
+    if (psgRem) {
+      const remEl = document.createElement('div');
+      remEl.className = 'cal-psg-reminder';
+      remEl.textContent = psgRem;
+      container.appendChild(remEl);
+    }
   }
 
   if (fromCache) {
@@ -1238,15 +1353,16 @@ async function fetchGoogleCalendarToday(accessToken) {
   const container = document.getElementById('calendar-content');
   const startOfDay = new Date();
   startOfDay.setHours(0, 0, 0, 0);
-  const endOfDay = new Date();
-  endOfDay.setHours(23, 59, 59, 999);
+  const endOfTomorrow = new Date();
+  endOfTomorrow.setDate(endOfTomorrow.getDate() + 1);
+  endOfTomorrow.setHours(23, 59, 59, 999);
 
   const params = new URLSearchParams({
     timeMin: startOfDay.toISOString(),
-    timeMax: endOfDay.toISOString(),
+    timeMax: endOfTomorrow.toISOString(),
     singleEvents: 'true',
     orderBy: 'startTime',
-    maxResults: '15'
+    maxResults: '25'
   });
 
   try {
@@ -1261,15 +1377,21 @@ async function fetchGoogleCalendarToday(accessToken) {
     }
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
-    const events = Array.isArray(data.items) ? data.items : [];
-    saveCachedTodayEvents(events);
-    renderCalendarEvents(events, false);
+    const allEvents = Array.isArray(data.items) ? data.items : [];
+    const { todayList, tomorrowList } = splitEventsTodayTomorrow(allEvents);
+    localStorage.setItem(GCAL_CACHE_KEY, JSON.stringify({
+      dateKey: getTodayDateKey(),
+      updatedAt: Date.now(),
+      events: todayList,
+      tomorrowEvents: tomorrowList
+    }));
+    renderCalendarEvents(todayList, false, null, tomorrowList);
     updateGoogleCalendarStatusUI();
     return true;
   } catch {
     const cached = getCachedTodayEvents();
     if (cached) {
-      renderCalendarEvents(cached.events, true, cached.updatedAt);
+      renderCalendarEvents(cached.events, true, cached.updatedAt, cached.tomorrowEvents || []);
     } else {
       container.textContent = 'Impossible de charger Google Agenda.';
     }
@@ -1325,7 +1447,7 @@ async function loadGoogleCalendar() {
 
   const cached = getCachedTodayEvents();
   if (cached) {
-    renderCalendarEvents(cached.events, true, cached.updatedAt);
+    renderCalendarEvents(cached.events, true, cached.updatedAt, cached.tomorrowEvents || []);
   } else {
     container.innerHTML = '';
     const msg = document.createElement('p');
@@ -1373,7 +1495,7 @@ document.getElementById('gcal-refresh-btn').addEventListener('click', () => {
 });
 
 // 6b. Mot doux quotidien & gestion unitaire des briefs (Aujourd'hui & Demain)
-// Correctif V1.2.1 : les phrases à date/fête fixe ne sortent JAMAIS en dehors de leur fenêtre !
+// Correctif V1.3.0 : les phrases à date/fête fixe ne sortent JAMAIS en dehors de leur fenêtre !
 const LOVE_CYCLE_KEY = 'blondinews_love_cycle_v110';
 let lovePhrasesPool = [];
 let briefsState = {}; // { 'YYYY-MM-DD': { includeLove: true, phraseId: number, customText: string|null } }
@@ -1566,7 +1688,7 @@ function renderTodayLoveCard() {
 
 async function loadDailyLovePhrase() {
   try {
-    const res = await fetch('./data/phrases.json?v=1.2.1');
+    const res = await fetch('./data/phrases.json?v=1.3.0');
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     if (data && Array.isArray(data.phrases) && data.phrases.length > 0) {
@@ -2014,15 +2136,50 @@ const WEATHER_CODES = {
   95: ['⛈️', 'Orage']
 };
 
+function buildWeatherAdvice(hourly, daily) {
+  if (!hourly || !Array.isArray(hourly.time)) return '';
+  const probs = hourly.precipitation_probability || [];
+  const appTemps = hourly.apparent_temperature || [];
+  const temps = hourly.temperature_2m || [];
+
+  let peakRain = 0;
+  let peakRainHour = null;
+  for (let h = 7; h <= 22 && h < probs.length; h++) {
+    if (probs[h] > peakRain) {
+      peakRain = probs[h];
+      peakRainHour = h;
+    }
+  }
+  if (peakRain >= 45 && peakRainHour !== null) {
+    return `☔ Parapluie conseillé vers ${String(peakRainHour).padStart(2, '0')}h (${peakRain}% de risque de pluie)`;
+  }
+
+  const morningApp = appTemps[8] !== undefined ? Math.round(appTemps[8]) : (temps[8] !== undefined ? Math.round(temps[8]) : null);
+  if (morningApp !== null && morningApp <= 3) {
+    return `🧣 Matinée fraîche : ressenti ${morningApp}° vers 08h, couvrez-vous bien`;
+  }
+
+  const maxT = daily && daily.temperature_2m_max ? Math.round(daily.temperature_2m_max[0]) : null;
+  if (maxT !== null && maxT >= 26) {
+    return `🧴 Chaleur prévue (${maxT}° max) : pensez à bien vous hydrater`;
+  }
+
+  const todayCode = daily && daily.weathercode ? daily.weathercode[0] : 0;
+  if (todayCode <= 1) {
+    return '😎 Journée lumineuse et dégagée sur le secteur';
+  }
+  return '🌤️ Temps calme aujourd’hui, pas de pluie marquée attendue';
+}
+
 async function loadWeather() {
   const { lat, lon, city } = getConfig();
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=Europe%2FParis&forecast_days=2`;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=weathercode,temperature_2m_max,temperature_2m_min&hourly=temperature_2m,apparent_temperature,precipitation_probability,weathercode&timezone=Europe%2FParis&forecast_days=2`;
   const container = document.getElementById('weather-content');
 
   try {
     const res = await fetch(url);
     if (!res.ok) throw new Error();
-    const { daily } = await res.json();
+    const { daily, hourly } = await res.json();
     const labels = ["Aujourd'hui", "Demain"];
 
     [0, 1].forEach((i) => {
@@ -2032,7 +2189,7 @@ async function loadWeather() {
       latestWeatherLines[i] = `${icon} Météo (${city}) : ${Math.round(daily.temperature_2m_min[i])}° / ${Math.round(daily.temperature_2m_max[i])}° • ${desc}`;
     });
 
-    container.innerHTML = `<div class="weather-grid">` + labels.map((label, i) => {
+    const daysHtml = `<div class="weather-grid">` + labels.map((label, i) => {
       const [icon, desc] = WEATHER_CODES[daily.weathercode[i]] || ['🌡️', 'Variable'];
       const min = Math.round(daily.temperature_2m_min[i]);
       const max = Math.round(daily.temperature_2m_max[i]);
@@ -2044,6 +2201,29 @@ async function loadWeather() {
           <div class="muted">${desc}</div>
         </div>`;
     }).join('') + `</div>`;
+
+    const adviceText = buildWeatherAdvice(hourly, daily);
+    const adviceHtml = adviceText ? `<div class="weather-advice">${adviceText}</div>` : '';
+
+    let slotsHtml = '';
+    if (hourly && Array.isArray(hourly.temperature_2m) && hourly.temperature_2m.length >= 22) {
+      const targetHours = [9, 13, 17, 21];
+      slotsHtml = `<div class="weather-hourly-row">` + targetHours.map((h) => {
+        const [sIcon] = WEATHER_CODES[hourly.weathercode[h]] || ['🌡️', ''];
+        const sTemp = Math.round(hourly.temperature_2m[h]);
+        const sRain = hourly.precipitation_probability ? hourly.precipitation_probability[h] : 0;
+        const rainHtml = sRain >= 25 ? `<span class="weather-slot-rain">💧 ${sRain}%</span>` : '';
+        return `
+          <div class="weather-slot">
+            <span class="weather-slot-hour">${String(h).padStart(2, '0')}h</span>
+            <span class="weather-slot-icon">${sIcon}</span>
+            <span class="weather-slot-temp">${sTemp}°</span>
+            ${rainHtml}
+          </div>`;
+      }).join('') + `</div>`;
+    }
+
+    container.innerHTML = daysHtml + adviceHtml + slotsHtml;
     renderBriefEditors();
   } catch {
     container.textContent = 'Impossible de charger la météo.';
