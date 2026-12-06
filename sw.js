@@ -1,4 +1,4 @@
-const SW_VERSION = 'blondinews-v1.5.0';
+const SW_VERSION = 'blondinews-v1.5.1';
 const MEDIA_CACHE_NAME = 'blondinews-media-v150';
 
 self.addEventListener('install', () => {

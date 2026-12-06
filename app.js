@@ -1,10 +1,11 @@
-// BlondiNews - V1.5.0
-const APP_VERSION = 'V1.5.0';
+// BlondiNews - V1.5.1
+const APP_VERSION = 'V1.5.1';
 const NOTE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 jours
 const GIST_FILENAME = 'notes.json';
 const GIST_STATUS_FILENAME = 'status.json';
 const GIST_BRIEFS_FILENAME = 'briefs.json';
 const GIST_POSTCARDS_FILENAME = 'postcards.json';
+const GIST_SETTINGS_FILENAME = 'settings.json';
 const POSTCARDS_STATE_KEY = 'blondinews_postcards_v150';
 const POSTCARD_PHOTO_TTL_MS = 24 * 60 * 60 * 1000; // 24h glissantes
 const MEDIA_CACHE_NAME = 'blondinews-media-v150';
@@ -282,8 +283,8 @@ function applyTheme(themeName, silent = true) {
   const cockpitImg = document.getElementById('cockpit-img');
   if (cockpitImg) {
     cockpitImg.src = currentTheme === 'sakura'
-      ? 'icons/cockpit-sakura.jpg?v=1.5.0'
-      : 'icons/cockpit-hud.jpg?v=1.5.0';
+      ? 'icons/cockpit-sakura.jpg?v=1.5.1'
+      : 'icons/cockpit-hud.jpg?v=1.5.1';
     cockpitImg.alt = currentTheme === 'sakura'
       ? 'Cockpit Sakura rosé BlondiNews'
       : 'Cockpit holographique BlondiNews';
@@ -531,7 +532,7 @@ document.addEventListener('visibilitychange', () => {
 // 1. Enregistrement du Service Worker
 let swRegistration = null;
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=1.5.0').then((reg) => {
+  navigator.serviceWorker.register('./sw.js?v=1.5.1').then((reg) => {
     swRegistration = reg;
     updatePushUI();
   });
@@ -550,7 +551,8 @@ const DEFAULT_CONFIG = {
   gistId: '',
   gcalClientId: '',
   customDockLabel: 'Actions',
-  customDockUrl: 'https://github.com/BastienDL/BlondiNews/actions'
+  customDockUrl: 'https://github.com/BastienDL/BlondiNews/actions',
+  sharedSettingsUpdatedAt: 0
 };
 
 function isValidTimeFormat(value) {
@@ -585,7 +587,10 @@ function saveConfig(partial) {
     customDockLabel: (next.customDockLabel || '').trim() || DEFAULT_CONFIG.customDockLabel,
     customDockUrl: /^https?:\/\//i.test((next.customDockUrl || '').trim())
       ? next.customDockUrl.trim()
-      : DEFAULT_CONFIG.customDockUrl
+      : DEFAULT_CONFIG.customDockUrl,
+    sharedSettingsUpdatedAt: Number.isFinite(Number(next.sharedSettingsUpdatedAt))
+      ? Number(next.sharedSettingsUpdatedAt)
+      : 0
   };
   localStorage.setItem('blondinews_config', JSON.stringify(sanitized));
   return sanitized;
@@ -615,8 +620,17 @@ function applyConfig() {
   document.getElementById('edit-gist-token').value = cfg.gistToken;
   document.getElementById('edit-gist-id').value = cfg.gistId;
   const disconnectGistBtn = document.getElementById('disconnect-gist-btn');
-  if (cfg.gistToken && cfg.gistId) showEl(disconnectGistBtn);
-  else hideEl(disconnectGistBtn);
+  const syncNowBtn = document.getElementById('sync-now-btn');
+  const pairingLinkBox = document.getElementById('pairing-link-box');
+  if (cfg.gistToken && cfg.gistId) {
+    showEl(disconnectGistBtn);
+    showEl(syncNowBtn);
+    showEl(pairingLinkBox);
+  } else {
+    hideEl(disconnectGistBtn);
+    hideEl(syncNowBtn);
+    hideEl(pairingLinkBox);
+  }
 
   document.getElementById('edit-gcal-client-id').value = cfg.gcalClientId;
   updateGoogleCalendarStatusUI();
@@ -757,18 +771,20 @@ document.getElementById('logout-btn').addEventListener('click', () => {
   showToast('Retour en mode Consultation');
 });
 
-document.getElementById('save-config-btn').addEventListener('click', () => {
+document.getElementById('save-config-btn').addEventListener('click', async () => {
   saveConfig({
     title: document.getElementById('edit-title').value,
     city: document.getElementById('edit-city').value,
     lat: document.getElementById('edit-lat').value,
     lon: document.getElementById('edit-lon').value,
     customDockLabel: document.getElementById('edit-custom-dock-label').value,
-    customDockUrl: document.getElementById('edit-custom-dock-url').value
+    customDockUrl: document.getElementById('edit-custom-dock-url').value,
+    sharedSettingsUpdatedAt: Date.now()
   });
   applyConfig();
   loadWeather();
   showToast('Paramètres enregistrés ✓');
+  await pushGistState();
 });
 
 // 5. Système de Gestion des Notes + Synchro Gist privé (notes.json + status.json + briefs.json)
@@ -829,12 +845,102 @@ function updateGistStatusUI(customLabel = null) {
   statusEl.textContent = (cfg.gistToken && cfg.gistId) ? '☁️ Gist privé connecté' : '📱 Stockage local';
 }
 
-async function syncFromGist() {
+let isGistSyncInFlight = false;
+let lastGistSyncAt = 0;
+
+function encodeBase64UrlUtf8(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  bytes.forEach((b) => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function decodeBase64UrlUtf8(b64url) {
+  const base64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
+  const pad = '='.repeat((4 - (base64.length % 4)) % 4);
+  const bin = atob(base64 + pad);
+  const bytes = Uint8Array.from([...bin].map((c) => c.charCodeAt(0)));
+  return new TextDecoder().decode(bytes);
+}
+
+function buildPairingLink() {
+  const cfg = getConfig();
+  if (!cfg.gistToken || !cfg.gistId) return '';
+  const payload = {
+    t: cfg.gistToken,
+    g: cfg.gistId,
+    c: cfg.gcalClientId || ''
+  };
+  const encoded = encodeBase64UrlUtf8(JSON.stringify(payload));
+  const baseUrl = window.location.origin + window.location.pathname;
+  return `${baseUrl}#pair=${encoded}`;
+}
+
+function consumePairingLinkFromHash() {
+  const hash = window.location.hash || '';
+  if (!hash.startsWith('#pair=')) return false;
+  const rawCode = hash.slice('#pair='.length).trim();
+  try {
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  } catch {}
+  if (!rawCode) return false;
+  try {
+    const parsed = JSON.parse(decodeBase64UrlUtf8(rawCode));
+    if (parsed && parsed.t && parsed.g) {
+      const patch = { gistToken: String(parsed.t).trim(), gistId: String(parsed.g).trim() };
+      if (parsed.c) patch.gcalClientId = String(parsed.c).trim();
+      saveConfig(patch);
+      return true;
+    }
+  } catch {}
+  return false;
+}
+
+function buildSharedSettingsPayload() {
+  const cfg = getConfig();
+  return {
+    title: cfg.title,
+    city: cfg.city,
+    lat: cfg.lat,
+    lon: cfg.lon,
+    notifEnabled: cfg.notifEnabled,
+    notifTime: cfg.notifTime,
+    customDockLabel: cfg.customDockLabel,
+    customDockUrl: cfg.customDockUrl,
+    updatedAt: cfg.sharedSettingsUpdatedAt || Date.now()
+  };
+}
+
+// Correctif anti-troncature Gist (> 1 Mo) : lit le flux brut complet via raw_url quand truncated === true
+async function readGistFileContent(fileObj) {
+  if (!fileObj) return null;
+  if (fileObj.truncated && fileObj.raw_url) {
+    const rawRes = await fetch(fileObj.raw_url, { cache: 'no-store' });
+    if (rawRes.ok) {
+      return await rawRes.text();
+    }
+  }
+  return typeof fileObj.content === 'string' ? fileObj.content : null;
+}
+
+function setSyncButtonSpinning(spinning) {
+  const btn = document.getElementById('sync-now-btn');
+  if (!btn) return;
+  btn.classList.toggle('is-syncing', Boolean(spinning));
+}
+
+async function syncFromGist(silent = true) {
   const cfg = getConfig();
   if (!cfg.gistToken || !cfg.gistId) return false;
+  if (isGistSyncInFlight) return false;
+  isGistSyncInFlight = true;
+  setSyncButtonSpinning(true);
   updateGistStatusUI('🔄 Synchronisation Gist...');
   try {
     const res = await fetch(`https://api.github.com/gists/${cfg.gistId}`, {
+      cache: 'no-store',
       headers: {
         Authorization: `Bearer ${cfg.gistToken}`,
         Accept: 'application/vnd.github+json'
@@ -842,23 +948,58 @@ async function syncFromGist() {
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
+    const gFiles = data.files || {};
 
-    const notesFile = data.files && data.files[GIST_FILENAME];
-    if (notesFile && notesFile.content) {
-      const remoteNotes = JSON.parse(notesFile.content);
-      if (Array.isArray(remoteNotes)) {
-        const { active, purgedCount } = purgeExpiredNotes(remoteNotes);
-        notes = sortNotes(active);
-        saveLocalNotes();
-        renderNotes();
-        if (purgedCount > 0) await pushGistState();
-      }
+    let shouldReloadWeather = false;
+
+    const settingsRaw = await readGistFileContent(gFiles[GIST_SETTINGS_FILENAME]);
+    if (settingsRaw) {
+      try {
+        const remoteSettings = JSON.parse(settingsRaw);
+        const remoteTs = Number(remoteSettings && remoteSettings.updatedAt || 0);
+        const localTs = Number(cfg.sharedSettingsUpdatedAt || 0);
+        if (remoteSettings && typeof remoteSettings === 'object' && remoteTs > localTs) {
+          const prevCity = cfg.city;
+          const prevLat = cfg.lat;
+          const prevLon = cfg.lon;
+          saveConfig({
+            title: remoteSettings.title || cfg.title,
+            city: remoteSettings.city || cfg.city,
+            lat: remoteSettings.lat !== undefined ? remoteSettings.lat : cfg.lat,
+            lon: remoteSettings.lon !== undefined ? remoteSettings.lon : cfg.lon,
+            notifEnabled: remoteSettings.notifEnabled !== undefined ? Boolean(remoteSettings.notifEnabled) : cfg.notifEnabled,
+            notifTime: isValidTimeFormat(remoteSettings.notifTime) ? remoteSettings.notifTime : cfg.notifTime,
+            customDockLabel: remoteSettings.customDockLabel || cfg.customDockLabel,
+            customDockUrl: remoteSettings.customDockUrl || cfg.customDockUrl,
+            sharedSettingsUpdatedAt: remoteTs
+          });
+          applyConfig();
+          const updatedCfg = getConfig();
+          if (updatedCfg.city !== prevCity || updatedCfg.lat !== prevLat || updatedCfg.lon !== prevLon) {
+            shouldReloadWeather = true;
+          }
+        }
+      } catch {}
     }
 
-    const statusFile = data.files && data.files[GIST_STATUS_FILENAME];
-    if (statusFile && statusFile.content) {
+    const notesRaw = await readGistFileContent(gFiles[GIST_FILENAME]);
+    if (notesRaw) {
       try {
-        const remoteStatus = JSON.parse(statusFile.content);
+        const remoteNotes = JSON.parse(notesRaw);
+        if (Array.isArray(remoteNotes)) {
+          const { active, purgedCount } = purgeExpiredNotes(remoteNotes);
+          notes = sortNotes(active);
+          saveLocalNotes();
+          renderNotes();
+          if (purgedCount > 0) await pushGistState();
+        }
+      } catch {}
+    }
+
+    const statusRaw = await readGistFileContent(gFiles[GIST_STATUS_FILENAME]);
+    if (statusRaw) {
+      try {
+        const remoteStatus = JSON.parse(statusRaw);
         if (remoteStatus && remoteStatus.label) {
           blondiStatus = remoteStatus;
           saveLocalStatus();
@@ -867,10 +1008,10 @@ async function syncFromGist() {
       } catch {}
     }
 
-    const briefsFile = data.files && data.files[GIST_BRIEFS_FILENAME];
-    if (briefsFile && briefsFile.content) {
+    const briefsRaw = await readGistFileContent(gFiles[GIST_BRIEFS_FILENAME]);
+    if (briefsRaw) {
       try {
-        const remoteBriefs = JSON.parse(briefsFile.content);
+        const remoteBriefs = JSON.parse(briefsRaw);
         if (remoteBriefs && typeof remoteBriefs === 'object') {
           briefsState = { ...briefsState, ...remoteBriefs };
           pruneOldBriefsState();
@@ -880,10 +1021,10 @@ async function syncFromGist() {
       } catch {}
     }
 
-    const postcardsFile = data.files && data.files[GIST_POSTCARDS_FILENAME];
-    if (postcardsFile && postcardsFile.content) {
+    const postcardsRaw = await readGistFileContent(gFiles[GIST_POSTCARDS_FILENAME]);
+    if (postcardsRaw) {
       try {
-        const remotePc = JSON.parse(postcardsFile.content);
+        const remotePc = JSON.parse(postcardsRaw);
         if (remotePc && typeof remotePc === 'object') {
           mergeRemotePostcardsState(remotePc);
           saveLocalPostcardsState();
@@ -892,14 +1033,34 @@ async function syncFromGist() {
           renderSouvenirsGallery();
         }
       } catch {}
+    } else if (lovePhrasesPool.length > 0) {
+      renderTodayLoveCard();
     }
 
+    if (shouldReloadWeather) {
+      loadWeather();
+    }
+
+    lastGistSyncAt = Date.now();
     updateGistStatusUI('☁️ Synchronisé avec Gist');
+    if (!silent) showToast('Données synchronisées ✓');
     return true;
   } catch {
     updateGistStatusUI('⚠️ Erreur synchro Gist (mode local)');
+    if (!silent) showToast('Erreur de synchronisation Gist');
     return false;
+  } finally {
+    isGistSyncInFlight = false;
+    setSyncButtonSpinning(false);
   }
+}
+
+function triggerAutoResyncIfNeeded() {
+  if (document.hidden) return;
+  const cfg = getConfig();
+  if (!cfg.gistToken || !cfg.gistId) return;
+  if (Date.now() - lastGistSyncAt < 12000) return;
+  syncFromGist(true);
 }
 
 async function pushGistState() {
@@ -907,13 +1068,14 @@ async function pushGistState() {
   if (!cfg.gistToken) return false;
 
   const payload = {
-    description: 'BlondiNews - Sauvegarde privée (notes.json + postcards.json + status.json + briefs.json)',
+    description: 'BlondiNews - Sauvegarde privée (notes + postcards + status + briefs + settings)',
     public: false,
     files: {
       [GIST_FILENAME]: { content: JSON.stringify(notes, null, 2) },
       [GIST_POSTCARDS_FILENAME]: { content: JSON.stringify(postcardsState, null, 2) },
       [GIST_STATUS_FILENAME]: { content: JSON.stringify(blondiStatus, null, 2) },
-      [GIST_BRIEFS_FILENAME]: { content: JSON.stringify(briefsState, null, 2) }
+      [GIST_BRIEFS_FILENAME]: { content: JSON.stringify(briefsState, null, 2) },
+      [GIST_SETTINGS_FILENAME]: { content: JSON.stringify(buildSharedSettingsPayload(), null, 2) }
     }
   };
 
@@ -936,6 +1098,7 @@ async function pushGistState() {
       saveConfig({ gistId: data.id });
       applyConfig();
     }
+    lastGistSyncAt = Date.now();
     updateGistStatusUI('☁️ Synchronisé avec Gist');
     return true;
   } catch {
@@ -1140,6 +1303,31 @@ document.getElementById('disconnect-gist-btn').addEventListener('click', () => {
   applyConfig();
   showToast('Gist déconnecté (données gardées en local)');
 });
+
+document.getElementById('sync-now-btn').addEventListener('click', async () => {
+  await Promise.all([syncFromGist(false), loadWeather(), loadPSG()]);
+  updateHudClock();
+});
+
+document.getElementById('copy-pairing-link-btn').addEventListener('click', async () => {
+  const link = buildPairingLink();
+  if (!link) {
+    showToast('Connectez d’abord votre Gist privé');
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(link);
+    showToast('Lien d’appairage copié 🔗 Envoyez-le au 2e téléphone');
+  } catch {
+    window.prompt('Copiez ce lien d’appairage privé :', link);
+  }
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) triggerAutoResyncIfNeeded();
+});
+window.addEventListener('focus', triggerAutoResyncIfNeeded);
+window.addEventListener('online', triggerAutoResyncIfNeeded);
 
 // 6. Google Agenda (OAuth 2.0 GIS + Google Calendar API v3)
 let gcalTokenClient = null;
@@ -1518,7 +1706,7 @@ document.getElementById('gcal-refresh-btn').addEventListener('click', () => {
 });
 
 // 6b. Mot doux quotidien & gestion unitaire des briefs (Aujourd'hui & Demain)
-// Correctif V1.5.0 : les phrases à date/fête fixe ne sortent JAMAIS en dehors de leur fenêtre !
+// Correctif V1.5.1 : les phrases à date/fête fixe ne sortent JAMAIS en dehors de leur fenêtre !
 const LOVE_CYCLE_KEY = 'blondinews_love_cycle_v110';
 let lovePhrasesPool = [];
 let briefsState = {}; // { 'YYYY-MM-DD': { includeLove: true, phraseId: number, customText: string|null } }
@@ -1695,7 +1883,8 @@ function getPhraseById(id) {
 // 6c. Cartes Postales Souvenirs (texte sur photo, 24h glissantes, notes incluses, favoris & Pile 3D)
 let postcardsState = {
   daily: null, // { dateKey, photoDataUrl, photoPublishedAt, photoExpiresAt, caption, includeNotes, updatedAt }
-  archives: [] // [{ id, dateKey, dateLabel, stampLabel, text, photoDataUrl, includedNotes, favorite, archivedAt }]
+  archives: [], // [{ id, dateKey, dateLabel, stampLabel, text, photoDataUrl, includedNotes, favorite, archivedAt, restoredAt }]
+  deletedMap: {} // { [id]: deletedAtMs } pour propager proprement les suppressions entre les 2 téléphones
 };
 let pendingAdminPhotoDataUrl = null; // null = inchangé, '' = retirée, 'data:...' = nouvelle photo
 let selectedDetailPostcardId = null;
@@ -1757,7 +1946,8 @@ function loadLocalPostcardsState() {
           ...a,
           favorite: Boolean(a.favorite),
           includedNotes: Array.isArray(a.includedNotes) ? a.includedNotes : []
-        })) : []
+        })) : [],
+        deletedMap: (raw.deletedMap && typeof raw.deletedMap === 'object') ? raw.deletedMap : {}
       };
       if (state.daily && state.daily.photoDataUrl && !isDailyPhotoActive(state.daily)) {
         state.daily.photoDataUrl = null;
@@ -1770,7 +1960,7 @@ function loadLocalPostcardsState() {
       return state;
     }
   } catch {}
-  return { daily: null, archives: [] };
+  return { daily: null, archives: [], deletedMap: {} };
 }
 
 function saveLocalPostcardsState() {
@@ -1787,22 +1977,62 @@ function mergeRemotePostcardsState(remotePc) {
     postcardsState.daily = remoteDaily || localDaily || null;
   }
 
+  // Fusion des suppressions (deletedMap) pour éviter qu'un souvenir supprimé réapparaisse
+  const mergedDeleted = { ...(postcardsState.deletedMap || {}) };
+  if (remotePc.deletedMap && typeof remotePc.deletedMap === 'object') {
+    Object.entries(remotePc.deletedMap).forEach(([id, ts]) => {
+      const numTs = Number(ts || 0);
+      if (!mergedDeleted[id] || numTs > mergedDeleted[id]) {
+        mergedDeleted[id] = numTs;
+      }
+    });
+  }
+  if (Array.isArray(remotePc.deletedIds)) {
+    remotePc.deletedIds.forEach((id) => {
+      if (id && !mergedDeleted[id]) mergedDeleted[id] = Date.now();
+    });
+  }
+
   const byId = new Map();
   (postcardsState.archives || []).forEach((item) => {
-    if (item && item.id) byId.set(item.id, { ...item, favorite: Boolean(item.favorite), includedNotes: Array.isArray(item.includedNotes) ? item.includedNotes : [] });
+    if (item && item.id) {
+      byId.set(item.id, {
+        ...item,
+        favorite: Boolean(item.favorite),
+        includedNotes: Array.isArray(item.includedNotes) ? item.includedNotes : []
+      });
+    }
   });
   (Array.isArray(remotePc.archives) ? remotePc.archives : []).forEach((item) => {
     if (item && item.id) {
       const prev = byId.get(item.id);
       const fav = prev && (prev.updatedAt || 0) > (item.updatedAt || 0) ? Boolean(prev.favorite) : Boolean(item.favorite);
+      const restoredAt = Math.max(Number(prev && prev.restoredAt || 0), Number(item.restoredAt || 0));
       byId.set(item.id, {
         ...item,
         favorite: fav,
+        restoredAt,
         includedNotes: Array.isArray(item.includedNotes) ? item.includedNotes : []
       });
     }
   });
-  postcardsState.archives = Array.from(byId.values()).sort((a, b) => (b.archivedAt || 0) - (a.archivedAt || 0));
+
+  // Exclut toute carte supprimée (sauf si restaurée explicitement après la date de suppression)
+  const surviving = [];
+  byId.forEach((item, id) => {
+    const delTs = Number(mergedDeleted[id] || 0);
+    const resTs = Number(item.restoredAt || 0);
+    if (delTs > 0 && resTs <= delTs) {
+      return;
+    }
+    if (resTs > delTs) {
+      delete mergedDeleted[id];
+    }
+    surviving.push(item);
+  });
+
+  postcardsState.deletedMap = mergedDeleted;
+  postcardsState.archives = surviving.sort((a, b) => (b.archivedAt || 0) - (a.archivedAt || 0));
   pruneExpiredDailyPostcard();
   syncDailyPhotoNotificationCache();
 }
@@ -2618,6 +2848,10 @@ document.getElementById('delete-archived-postcard-btn').addEventListener('click'
   const idx = (postcardsState.archives || []).findIndex((a) => a.id === selectedDetailPostcardId);
   if (idx === -1) return;
   const [removed] = postcardsState.archives.splice(idx, 1);
+  if (!postcardsState.deletedMap || typeof postcardsState.deletedMap !== 'object') {
+    postcardsState.deletedMap = {};
+  }
+  postcardsState.deletedMap[removed.id] = Date.now();
   hideEl(document.getElementById('postcard-detail-modal'));
   saveLocalPostcardsState();
   renderTodayLoveCard();
@@ -2626,6 +2860,8 @@ document.getElementById('delete-archived-postcard-btn').addEventListener('click'
   pushGistState();
 
   showToast('Souvenir supprimé', 'Annuler', () => {
+    delete postcardsState.deletedMap[removed.id];
+    removed.restoredAt = Date.now();
     postcardsState.archives.splice(idx, 0, removed);
     saveLocalPostcardsState();
     renderTodayLoveCard();
@@ -2638,7 +2874,7 @@ document.getElementById('delete-archived-postcard-btn').addEventListener('click'
 
 async function loadDailyLovePhrase() {
   try {
-    const res = await fetch('./data/phrases.json?v=1.5.0');
+    const res = await fetch('./data/phrases.json?v=1.5.1');
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     if (data && Array.isArray(data.phrases) && data.phrases.length > 0) {
@@ -2980,9 +3216,10 @@ async function sendLocalMorningNotification(isTest = false) {
 document.getElementById('edit-notif-enabled').addEventListener('change', async (e) => {
   const enabled = e.target.checked;
   if (enabled) await ensureNotificationPermission();
-  saveConfig({ notifEnabled: enabled });
+  saveConfig({ notifEnabled: enabled, sharedSettingsUpdatedAt: Date.now() });
   applyConfig();
   showToast(enabled ? 'Notifications activées ✓' : 'Notifications désactivées');
+  await pushGistState();
 });
 
 document.getElementById('save-notif-btn').addEventListener('click', async () => {
@@ -2993,9 +3230,10 @@ document.getElementById('save-notif-btn').addEventListener('click', async () => 
   }
   const enabled = document.getElementById('edit-notif-enabled').checked;
   if (enabled) await ensureNotificationPermission();
-  saveConfig({ notifTime: timeVal, notifEnabled: enabled });
+  saveConfig({ notifTime: timeVal, notifEnabled: enabled, sharedSettingsUpdatedAt: Date.now() });
   applyConfig();
   showToast(`Notification réglée sur ${timeVal} ✓`);
+  await pushGistState();
 });
 
 document.getElementById('test-notif-btn').addEventListener('click', async () => {
@@ -3292,6 +3530,8 @@ hideEl(installModal);
 hideEl(document.getElementById('gallery-modal'));
 hideEl(document.getElementById('postcard-detail-modal'));
 
+const justPairedFromLink = consumePairingLinkFromHash();
+
 applyTheme(getSavedTheme(), true);
 startBgCanvas();
 postcardsState = loadLocalPostcardsState();
@@ -3321,9 +3561,13 @@ notes = sortNotes(initialPurge.active);
 saveLocalNotes();
 renderNotes();
 
-Promise.all([loadWeather(), loadPSG(), syncFromGist(), loadGoogleCalendar()]).then(async () => {
+Promise.all([loadWeather(), loadPSG(), syncFromGist(true), loadGoogleCalendar()]).then(async () => {
   await loadDailyLovePhrase();
   renderBriefEditors();
   checkLocalMorningSchedule();
+  if (justPairedFromLink) {
+    showToast('Appareil appairé et synchronisé ✓');
+  }
 });
 setInterval(checkLocalMorningSchedule, 60000);
+setInterval(triggerAutoResyncIfNeeded, 180000);

@@ -6,8 +6,8 @@
   <meta id="meta-theme-color" name="theme-color" content="#0b1120">
   <meta name="color-scheme" content="dark">
   <title>BlondiNews</title>
-  <link rel="manifest" href="manifest.json?v=1.5.0">
-  <link rel="stylesheet" href="style.css?v=1.5.0">
+  <link rel="manifest" href="manifest.json?v=1.5.1">
+  <link rel="stylesheet" href="style.css?v=1.5.1">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -16,7 +16,7 @@
     <div class="brand-block">
       <div class="title-row">
         <h1 id="app-title">BlondiNews</h1>
-        <span class="version-badge" id="app-version">V1.5.0</span>
+        <span class="version-badge" id="app-version">V1.5.1</span>
       </div>
       <div class="subtitle-row">
         <p id="current-date"></p>
@@ -25,6 +25,7 @@
     </div>
     <div class="header-actions">
       <button id="install-btn" class="btn-install" type="button" title="Installer BlondiNews">⬇ Installer</button>
+      <button id="sync-now-btn" class="btn-icon hidden" hidden type="button" aria-label="Actualiser la synchronisation" title="Synchroniser maintenant">🔄</button>
       <button id="theme-toggle-btn" class="btn-icon" type="button" aria-label="Changer de thème" title="Changer de thème (HUD / Sakura)">🌸</button>
       <button id="config-btn" class="btn-icon" type="button" aria-label="Configuration" title="Mode Gestion">
         <span>⚙️</span>
@@ -44,7 +45,7 @@
     </div>
 
     <div id="cockpit-body" class="cockpit-body">
-      <img id="cockpit-img" src="icons/cockpit-hud.jpg?v=1.5.0" alt="Cockpit holographique BlondiNews" class="cockpit-img">
+      <img id="cockpit-img" src="icons/cockpit-hud.jpg?v=1.5.1" alt="Cockpit holographique BlondiNews" class="cockpit-img">
       <div class="cockpit-hud-overlay">
         <div class="hud-clock-ring">
           <span id="hud-clock" class="hud-clock-time">--:--</span>
@@ -113,10 +114,10 @@
 
       <!-- Synchronisation Gist privé GitHub -->
       <details class="advanced-box">
-        <summary>☁️ Synchro GitHub Gist privé (notes, cartes, statut & briefs)</summary>
+        <summary>☁️ Synchro GitHub Gist privé (notes, cartes, statut, briefs & réglages)</summary>
         <div class="advanced-content">
           <p class="muted small-text">
-            Synchronise vos notes (<code>notes.json</code>), vos cartes postales & photos (<code>postcards.json</code>), votre statut (<code>status.json</code>) et vos briefs (<code>briefs.json</code>) sur votre Gist secret GitHub.
+            Synchronise vos notes (<code>notes.json</code>), cartes postales & photos (<code>postcards.json</code>), statut (<code>status.json</code>), briefs (<code>briefs.json</code>) et réglages communs (<code>settings.json</code>) sur votre Gist secret GitHub.
           </p>
           <div class="form-group">
             <label for="edit-gist-token">Token GitHub (scope gist)</label>
@@ -129,6 +130,12 @@
           <div class="btn-row">
             <button id="connect-gist-btn" class="btn-primary" type="button">Connecter / Synchro</button>
             <button id="disconnect-gist-btn" class="btn-secondary hidden" hidden type="button">Déconnecter</button>
+          </div>
+          <div id="pairing-link-box" class="pairing-link-box hidden" hidden>
+            <button id="copy-pairing-link-btn" class="btn-secondary pairing-link-btn" type="button">🔗 Copier le lien d'appairage (2e téléphone)</button>
+            <p class="muted small-text">
+              Ouvrez ce lien sur un autre téléphone pour connecter automatiquement le Gist et Google Agenda en 1 tap (clé effacée aussitôt de l'adresse).
+            </p>
           </div>
         </div>
       </details>
@@ -442,7 +449,7 @@
   </main>
 
   <footer class="app-footer">
-    <span>BlondiNews • V1.5.0</span>
+    <span>BlondiNews • V1.5.1</span>
   </footer>
 
   <!-- Bottom-sheet Mot de passe (Mode Gestion) -->
@@ -555,6 +562,6 @@
     <button id="toast-action" class="toast-action hidden" hidden type="button">Annuler</button>
   </div>
 
-  <script src="app.js?v=1.5.0"></script>
+  <script src="app.js?v=1.5.1"></script>
 </body>
 </html>

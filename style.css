@@ -1123,7 +1123,7 @@ textarea {
 .muted, .loading { color: var(--muted); font-size: 0.9rem; }
 
 
-/* Brief Editor Cards (V1.5.0) */
+/* Brief Editor Cards (V1.5.1) */
 .brief-editor-card {
   background: rgba(11, 17, 32, 0.72);
   border: 1px solid rgba(56, 189, 248, 0.25);
@@ -1220,7 +1220,7 @@ textarea {
 }
 
 /* ==========================================================================
-   THÈME SAKURA (Girly, fleuri, rosé, épuré, transparence) — V1.5.0
+   THÈME SAKURA (Girly, fleuri, rosé, épuré, transparence) — V1.5.1
    ========================================================================== */
 [data-theme="sakura"] {
   color-scheme: light;
@@ -1497,7 +1497,7 @@ textarea {
 
 
 /* ==========================================================================
-   V1.5.0 — Météo utile (conseil + créneaux) & Mode Soir Agenda
+   V1.5.1 — Météo utile (conseil + créneaux) & Mode Soir Agenda
    ========================================================================== */
 .cal-title-wrap {
   display: flex;
@@ -1611,7 +1611,7 @@ textarea {
 
 
 /* ==========================================================================
-   V1.5.0 — Cartes Postales Souvenirs & Galerie (HUD Néon + Sakura)
+   V1.5.1 — Cartes Postales Souvenirs & Galerie (HUD Néon + Sakura)
    ========================================================================== */
 .sr-only-input {
   position: absolute;
@@ -1880,7 +1880,7 @@ textarea {
 
 
 /* ==========================================================================
-   V1.5.0 — Vrai effet Carte Postale (texte sur photo) + Favoris + Pile 3D
+   V1.5.1 — Vrai effet Carte Postale (texte sur photo) + Favoris + Pile 3D
    ========================================================================== */
 .postcard-photo-frame {
   position: relative;
@@ -2316,7 +2316,7 @@ textarea {
   max-height: 54vh;
 }
 
-/* Adaptations Sakura V1.5.0 */
+/* Adaptations Sakura V1.5.1 */
 [data-theme="sakura"] .love-card-notes-box {
   background: rgba(252, 231, 243, 0.75);
   border-color: rgba(244, 114, 182, 0.35);
@@ -2344,4 +2344,35 @@ textarea {
   background: rgba(245, 158, 11, 0.2);
   border-color: #d97706;
   color: #b45309;
+}
+
+
+/* ==========================================================================
+   V1.5.1 — Bouton Sync header + Lien d'appairage 1 clic
+   ========================================================================== */
+@keyframes bnSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+#sync-now-btn.is-syncing {
+  animation: bnSpin 0.9s linear infinite;
+  opacity: 0.85;
+}
+
+.pairing-link-box {
+  margin-top: 0.65rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.pairing-link-btn {
+  width: 100%;
+}
+
+[data-theme="sakura"] .pairing-link-box {
+  border-top-color: rgba(244, 114, 182, 0.25);
 }
