@@ -6,8 +6,8 @@
   <meta id="meta-theme-color" name="theme-color" content="#0b1120">
   <meta name="color-scheme" content="dark">
   <title>BlondiNews</title>
-  <link rel="manifest" href="manifest.json?v=1.3.0">
-  <link rel="stylesheet" href="style.css?v=1.3.0">
+  <link rel="manifest" href="manifest.json?v=1.4.0">
+  <link rel="stylesheet" href="style.css?v=1.4.0">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -16,7 +16,7 @@
     <div class="brand-block">
       <div class="title-row">
         <h1 id="app-title">BlondiNews</h1>
-        <span class="version-badge" id="app-version">V1.3.0</span>
+        <span class="version-badge" id="app-version">V1.4.0</span>
       </div>
       <div class="subtitle-row">
         <p id="current-date"></p>
@@ -44,7 +44,7 @@
     </div>
 
     <div id="cockpit-body" class="cockpit-body">
-      <img id="cockpit-img" src="icons/cockpit-hud.jpg?v=1.3.0" alt="Cockpit holographique BlondiNews" class="cockpit-img">
+      <img id="cockpit-img" src="icons/cockpit-hud.jpg?v=1.4.0" alt="Cockpit holographique BlondiNews" class="cockpit-img">
       <div class="cockpit-hud-overlay">
         <div class="hud-clock-ring">
           <span id="hud-clock" class="hud-clock-time">--:--</span>
@@ -81,6 +81,7 @@
     <!-- Barre d'onglets -->
     <div class="admin-tabs" role="tablist">
       <button id="tab-btn-notes" class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="notes">📝 Notes</button>
+      <button id="tab-btn-postcard" class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="postcard">📮 Carte</button>
       <button id="tab-btn-notifs" class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="notifs">🔔 Notifs</button>
       <button id="tab-btn-app" class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="app">⚙️ App</button>
     </div>
@@ -112,10 +113,10 @@
 
       <!-- Synchronisation Gist privé GitHub -->
       <details class="advanced-box">
-        <summary>☁️ Synchro GitHub Gist privé (notes, statut & briefs)</summary>
+        <summary>☁️ Synchro GitHub Gist privé (notes, cartes, statut & briefs)</summary>
         <div class="advanced-content">
           <p class="muted small-text">
-            Synchronise vos notes (<code>notes.json</code>), votre statut (<code>status.json</code>) et vos briefs édités (<code>briefs.json</code>) sur votre Gist secret GitHub.
+            Synchronise vos notes (<code>notes.json</code>), vos cartes postales & photos (<code>postcards.json</code>), votre statut (<code>status.json</code>) et vos briefs (<code>briefs.json</code>) sur votre Gist secret GitHub.
           </p>
           <div class="form-group">
             <label for="edit-gist-token">Token GitHub (scope gist)</label>
@@ -131,6 +132,47 @@
           </div>
         </div>
       </details>
+    </div>
+
+    <!-- ONGLET : CARTE POSTALE SOUVENIR DU JOUR -->
+    <div id="tab-panel-postcard" class="tab-panel hidden" hidden>
+      <div class="admin-section">
+        <div class="notif-header-row">
+          <span class="section-label">📮 Carte postale du jour</span>
+          <span id="postcard-admin-status" class="perm-badge">Texte seul</span>
+        </div>
+        <p class="muted small-text">
+          Importez une photo (compressée automatiquement) pour l'associer au mot doux du jour, ou publiez sans photo. Stockée en privé sur votre Gist.
+        </p>
+
+        <div class="postcard-upload-row">
+          <label for="postcard-photo-input" class="btn-secondary postcard-file-label">📷 Choisir une photo</label>
+          <input type="file" id="postcard-photo-input" accept="image/*" class="sr-only-input">
+          <button id="postcard-remove-photo-btn" class="btn-mini danger hidden" hidden type="button">🗑️ Retirer photo</button>
+        </div>
+
+        <div id="postcard-admin-preview-box" class="postcard-admin-preview hidden" hidden>
+          <img id="postcard-admin-preview-img" src="" alt="Aperçu carte postale du jour">
+        </div>
+
+        <div class="form-group">
+          <div class="notif-header-row">
+            <label for="postcard-caption-input">Petit mot de la carte (optionnel)</label>
+            <button id="postcard-reroll-quote-btn" class="btn-link" type="button">🎲 Autre mot doux</button>
+          </div>
+          <textarea id="postcard-caption-input" rows="3" placeholder="Laissez vide pour utiliser automatiquement le Mot doux du jour..."></textarea>
+        </div>
+
+        <div class="btn-row">
+          <button id="save-postcard-btn" class="btn-primary" type="button">📮 Publier la carte</button>
+          <button id="admin-archive-now-btn" class="btn-secondary" type="button">💖 Archiver</button>
+        </div>
+
+        <div class="postcard-admin-footer">
+          <span id="postcard-archive-count-admin" class="muted small-text">0 souvenir archivé</span>
+          <button id="admin-open-gallery-btn" class="btn-mini" type="button">🖼️ Ouvrir la galerie</button>
+        </div>
+      </div>
     </div>
 
     <!-- ONGLET 2 : NOTIFICATIONS (2 cartes éditables : Aujourd'hui & Demain) -->
@@ -292,13 +334,24 @@
   </section>
 
   <main>
-    <!-- Carte Mot doux du jour -->
+    <!-- Carte Postale & Mot doux du jour -->
     <section class="card love-card" id="love-card">
       <div class="card-header-row">
-        <h2>💙 Mot doux du jour</h2>
+        <h2 id="love-card-title">💙 Mot doux du jour</h2>
         <span id="love-badge" class="love-badge">💌 Mot doux</span>
       </div>
+
+      <div id="postcard-photo-frame" class="postcard-photo-frame hidden" hidden>
+        <img id="postcard-photo-img" src="" alt="Souvenir photo du jour" loading="lazy">
+        <span id="postcard-stamp-date" class="postcard-stamp"></span>
+      </div>
+
       <p id="love-quote-text" class="love-quote-text">Chargement de ton mot doux...</p>
+
+      <div class="postcard-actions-bar">
+        <button id="archive-postcard-btn" class="btn-mini postcard-archive-btn" type="button">💖 Archiver</button>
+        <button id="open-gallery-btn" class="btn-mini postcard-gallery-btn" type="button">🖼️ Souvenirs (<span id="gallery-count-badge">0</span>)</button>
+      </div>
     </section>
 
     <!-- Carte Notes (lecture seule en mode Consultation) -->
@@ -365,7 +418,7 @@
   </main>
 
   <footer class="app-footer">
-    <span>BlondiNews • V1.3.0</span>
+    <span>BlondiNews • V1.4.0</span>
   </footer>
 
   <!-- Bottom-sheet Mot de passe (Mode Gestion) -->
@@ -397,12 +450,46 @@
     </div>
   </div>
 
+  <!-- Bottom-sheet Galerie Souvenirs -->
+  <div id="gallery-modal" class="modal hidden" hidden role="dialog" aria-modal="true" aria-labelledby="gallery-modal-title">
+    <div class="modal-sheet gallery-sheet">
+      <div class="sheet-handle"></div>
+      <div class="gallery-header-row">
+        <div>
+          <h3 id="gallery-modal-title">🖼️ Galerie Souvenirs</h3>
+          <p class="muted small-text" id="gallery-subtitle">Vos cartes postales archivées</p>
+        </div>
+        <button id="close-gallery-modal" class="btn-mini" type="button">✕ Fermer</button>
+      </div>
+      <div id="gallery-grid" class="gallery-grid"></div>
+    </div>
+  </div>
+
+  <!-- Bottom-sheet Détail d'une Carte Postale Archivée -->
+  <div id="postcard-detail-modal" class="modal hidden" hidden role="dialog" aria-modal="true" aria-labelledby="detail-modal-date">
+    <div class="modal-sheet detail-sheet">
+      <div class="sheet-handle"></div>
+      <div class="gallery-header-row">
+        <span id="detail-modal-date" class="postcard-detail-date"></span>
+        <button id="close-detail-modal" class="btn-mini" type="button">✕</button>
+      </div>
+      <div id="detail-photo-wrap" class="detail-photo-wrap hidden" hidden>
+        <img id="detail-photo-img" src="" alt="Souvenir archivé">
+      </div>
+      <p id="detail-modal-text" class="detail-modal-text"></p>
+      <div class="modal-actions">
+        <button id="delete-archived-postcard-btn" class="btn-secondary danger-btn" type="button">🗑️ Supprimer</button>
+        <button id="done-detail-modal-btn" class="btn-primary" type="button">Fermer</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast de confirmation / Annuler (Undo) -->
   <div id="toast" class="toast hidden" hidden role="status" aria-live="polite">
     <span id="toast-message"></span>
     <button id="toast-action" class="toast-action hidden" hidden type="button">Annuler</button>
   </div>
 
-  <script src="app.js?v=1.3.0"></script>
+  <script src="app.js?v=1.4.0"></script>
 </body>
 </html>

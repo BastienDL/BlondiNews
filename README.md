@@ -1,12 +1,9 @@
-# BlondiNews — Version 1.3.0
+# BlondiNews — Version 1.4.0
 
-Cockpit PWA personnel intelligent selon le moment de la journée, avec double thème (`⚡ HUD Néon` / `🌸 Sakura`).
+Cockpit PWA personnel intelligent avec cartes postales souvenirs et double thème (`⚡ HUD Néon` / `🌸 Sakura`).
 
-## Nouveautés V1.3.0
-- **Correctifs visuels** :
-  - Le `<canvas>` animé passe désormais **derrière** le panneau Mode Gestion (`z-index: 30`) pour éditer confortablement sans gêne, tout en restant visible en mode Consultation.
-  - Pièces **Bitcoin (`₿`) adoucies** : doré mat plus sobre, sans halo criard, harmonisé avec les écussons PSG.
-- **Plus intelligent selon le moment de la journée** :
-  - **Météo « utile »** : micro-conseil automatique (parapluie avec heure de pluie, ressenti matinal, soleil) + **4 créneaux horaires** (`09h`, `13h`, `17h`, `21h`).
-  - **Bascule automatique « Mode Soir » dès 20h** : la carte Agenda passe sur **Agenda de demain** avec rappel automatique si le PSG joue le lendemain.
-  - **Prochain RDV en direct dans le Cockpit HUD** : compte à rebours live (`⏳ Dans 40 min : ...`) affiché à côté de l'horloge.
+## Nouveautés V1.4.0
+- **Onglet `📮 Carte` en Mode Gestion** : importez une photo depuis votre téléphone (compressée automatiquement en JPEG ~900 px) et associez-la au Mot doux du jour ou à un texte personnalisé.
+- **Stockage 100 % privé (`postcards.json` sur votre Gist secret)** : réutilise votre connexion Gist actuelle sans aucune configuration supplémentaire.
+- **Carte postale du jour + bouton `💖 Archiver` en Consultation** : affichage façon Polaroid avec timbre dateur (la photo reste optionnelle) et sauvegarde en 1 tap dans vos Souvenirs.
+- **Galerie Souvenirs (`🖼️ Souvenirs`)** : album Polaroid regroupant toutes vos cartes archivées, avec vue détaillée en grand et suppression avec option Annuler.
